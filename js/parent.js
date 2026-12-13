@@ -850,7 +850,8 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
             const tr = el("tr", "", `<td><input type="text" data-q value="${esc(it.q)}"></td><td><input type="text" data-a value="${esc(it.a)}">${it.kind === "sentence" ? `<span class="checknote">zin, AI verbetert</span>` : ""}</td><td><button class="x" type="button" title="Schrappen" aria-label="Schrappen">✕</button></td>`); tr.dataset.i = i;
             tr.querySelector(".x").addEventListener("click", () => { read(); items.splice(i, 1); draw(); });
             tb.appendChild(tr); });
-          box.appendChild(tw);
+          const addr = el("button", "pill-btn", "+ vraag"); addr.type = "button"; addr.addEventListener("click", () => { read(); const last = idx[idx.length - 1]; items.splice(last + 1, 0, { part: pn, kind: "text", q: "", a: "", alts: [], hint: "", note: "" }); draw(); const tr = box.querySelector(`tr[data-i="${last + 1}"] input`); if (tr) tr.focus(); });
+          const ar = el("div", "row"); ar.appendChild(addr); box.appendChild(tw); box.appendChild(ar);
         });
       };
       draw();
