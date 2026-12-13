@@ -86,7 +86,7 @@ create table if not exists child_devices (
 -- Eén JSON-document per soort, zoals de app ze lokaal bewaart: lists, texts, verbs, rewards, tasks, settings.
 create table if not exists family_docs (
   family_id uuid not null references families(id) on delete cascade,
-  key text not null check (key in ('lists','texts','verbs','rewards','tasks','settings')),
+  key text not null check (key in ('lists','texts','toetsen','verbs','rewards','tasks','settings')),
   data jsonb not null default '[]',
   updated_at timestamptz not null default now(),
   primary key (family_id, key)

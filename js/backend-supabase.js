@@ -15,7 +15,7 @@
   const FN = cfg.supabaseUrl.replace(/\/$/, "") + "/functions/v1/child-login";
   const KID_KEY = "kenik_child_refresh";
   let childAuth = null;      // { access_token, refresh_token, child_id, family_id, device_id, exp }
-  let familyId = null, lastPushed = {}, pushTimer = null, pullPromise = null;
+  let familyId = null, lastPushed = {}, pushTimer = null, pullPromise = null, pushFails = 0;
 
   /* client met kindtoken: zelfde database, andere identiteit */
   const childClient = () => window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { global: { headers: { Authorization: "Bearer " + childAuth.access_token } }, auth: { persistSession: false } });
@@ -46,6 +46,8 @@
       if (reqs) S.requests = reqs.map(r => ({ id: r.id, child: r.child_id, reward: r.reward, cost: r.cost, d: r.created_at, status: r.status })).sort((a, b) => b.d.localeCompare(a.d));
       S.family = S.family || {}; S.family.id = familyId;
       lastPushed = snapshot(); OK.save(true);
+      /* documenten die lokaal wel bestaan maar op de server nog niet (bv. gemaakt terwijl een push mislukte): alsnog sturen */
+      if (!childAuth) { let missing = false; DOC_KEYS.forEach(k => { if (k !== "settings" && !(docs || []).some(d => d.key === k) && (S[k] || []).length) { delete lastPushed[k]; missing = true; } }); if (missing) schedulePush(); }
       if (OK.onRemoteChange) OK.onRemoteChange();
     } catch (e) { console.warn("pull", e); }
   }
@@ -53,15 +55,17 @@
 
   /* ---------- terugschrijven ---------- */
   function schedulePush() { clearTimeout(pushTimer); pushTimer = setTimeout(push, 1500); }
+  /* supabase-js gooit geen fout bij een mislukte query; hier wel, zodat push() het merkt en opnieuw probeert */
+  const chk = r => { if (r && r.error) throw new Error(r.error.message || String(r.error)); return r; };
   async function push() {
     if (!familyId) return; const S = OK.state(); const now = snapshot(); const c = db();
     try {
       if (!childAuth) {
-        for (const k of DOC_KEYS) if (now[k] !== lastPushed[k]) await c.from("family_docs").upsert({ family_id: familyId, key: k, data: k === "settings" ? S.settings : S[k] || [], updated_at: new Date().toISOString() });
-        if (now.settings !== lastPushed.settings) await c.from("families").update({ region: S.settings.region, lang: S.settings.lang }).eq("id", familyId);
+        for (const k of DOC_KEYS) if (now[k] !== lastPushed[k]) chk(await c.from("family_docs").upsert({ family_id: familyId, key: k, data: k === "settings" ? S.settings : S[k] || [], updated_at: new Date().toISOString() }));
+        if (now.settings !== lastPushed.settings) chk(await c.from("families").update({ region: S.settings.region, lang: S.settings.lang }).eq("id", familyId));
         for (const ch of S.children) {
-          if (now["child:" + ch.id] !== lastPushed["child:" + ch.id]) await c.from("children").upsert({ id: ch.id, family_id: familyId, name: ch.name, grade: ch.grade, theme: Object.assign({}, ch.theme, { avatar: ch.avatar || null, color: ch.color || null }), modules: ch.modules }); /* icoontje en kleur reizen mee in theme */
-          if (now["prog:" + ch.id] !== lastPushed["prog:" + ch.id] || now.sessions !== lastPushed.sessions) await c.from("child_progress").upsert(progressRow(ch));
+          if (now["child:" + ch.id] !== lastPushed["child:" + ch.id]) chk(await c.from("children").upsert({ id: ch.id, family_id: familyId, name: ch.name, grade: ch.grade, theme: Object.assign({}, ch.theme, { avatar: ch.avatar || null, color: ch.color || null }), modules: ch.modules })); /* icoontje en kleur reizen mee in theme */
+          if (now["prog:" + ch.id] !== lastPushed["prog:" + ch.id] || now.sessions !== lastPushed.sessions) chk(await c.from("child_progress").upsert(progressRow(ch)));
         }
         // verwijderde kinderen
         const ids = S.children.map(x => x.id); const { data: remote } = await c.from("children").select("id").eq("family_id", familyId);
@@ -70,12 +74,19 @@
         for (const q of S.requests || []) if (q.status !== "open") await c.from("reward_requests").update({ status: q.status, decided_at: new Date().toISOString() }).eq("id", q.id);
       } else {
         const ch = S.children.find(x => x.id === childAuth.child_id); if (!ch) return;
-        if (now["prog:" + ch.id] !== lastPushed["prog:" + ch.id] || now.sessions !== lastPushed.sessions) await c.from("child_progress").upsert(progressRow(ch));
+        if (now["prog:" + ch.id] !== lastPushed["prog:" + ch.id] || now.sessions !== lastPushed.sessions) chk(await c.from("child_progress").upsert(progressRow(ch)));
         for (const q of S.requests || []) if (q.status === "open" && !q.synced) { const { data } = await c.from("reward_requests").insert({ family_id: familyId, child_id: ch.id, reward: q.reward, cost: q.cost }).select().single(); if (data) { q.id = data.id; q.synced = true; } }
         for (const t of S.tasks || []) if (t.status === "done" && t.doneBy === ch.id && !t.synced) { await c.rpc("complete_task", { p_family: familyId, p_task: t.id, p_score: t.score || "" }); t.synced = true; }
       }
       lastPushed = now;
-    } catch (e) { console.warn("push", e); schedulePush(); }
+    } catch (e) {
+      console.warn("push", e); pushFails++;
+      /* niet eindeloos elke 1,5 s opnieuw proberen; na drie keer zeggen we het en wachten we langer */
+      if (pushFails === 3 && OK.toast) OK.toast("Opslaan op de server lukt niet: " + (e && e.message ? e.message : e) + ". Kenik probeert het straks opnieuw.", true);
+      clearTimeout(pushTimer); pushTimer = setTimeout(push, Math.min(60000, 1500 * Math.pow(2, Math.min(pushFails, 6))));
+      return;
+    }
+    pushFails = 0;
   }
   const progressRow = ch => { const S = OK.state(); return { child_id: ch.id, family_id: familyId, points: ch.points, streak: ch.streak, best: ch.best, garden: ch.garden, stats: S.stats[ch.id] || {}, sessions: (S.sessions || []).filter(s => s.child === ch.id).slice(0, 200), log: (S.log || []).filter(l => l.child === ch.id).slice(0, 500), updated_at: new Date().toISOString() }; };
 
