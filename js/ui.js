@@ -101,7 +101,7 @@
   }
   /* tijdens het oefenen: rij van 10 die volloopt; bij 10 komt er een vriendje bij */
   function renderPlayGrow(c, pulse) {
-    const box = $("play-grow"); if (!box) return; if (!sess || sess.mode === "test") { box.classList.add("hidden"); return; }
+    const box = $("play-grow"); if (!box) return; if (!sess) { box.classList.add("hidden"); return; }
     c.garden = c.garden || { flowers: 0, collected: [] }; const v = OK.variantOf(c); const n = c.garden.flowers % 10;
     box.classList.remove("hidden");
     box.innerHTML = `<div class="pg-row">${Array.from({ length: 10 }, (_, i) => `<div class="pg${i < n ? "" : " seed"}${pulse && i === n - 1 ? " pop" : ""}">${v.grow(OK.growColor(i))}</div>`).join("")}</div><span class="pg-text">${n === 0 && c.garden.flowers ? `10 ${v.items} vol: ${v.friend} erbij!` : `nog ${10 - n} ${10 - n === 1 ? v.item : v.items} tot een nieuwe ${v.friend}`}</span>`;
@@ -507,7 +507,7 @@
     if (r.wrong.length) list.appendChild(h("p", "muted small", "Nog eens bekijken:"));
     r.wrong.forEach(x => { const d = h("div", "item"); const q = x.q; const left = h("span"); left.appendChild(h("span", null, (q.prompt.main || q.prompt.meta || "").replace(/<[^>]+>/g, ""))); left.appendChild(h("span", "muted small", x.ok ? "  (pas de tweede keer juist)" : x.given ? `  (jij zei ${x.given})` : "  (overgeslagen)")); if (x.note) left.appendChild(h("span", "muted small note", x.note)); d.appendChild(left); d.appendChild(h("strong", null, OK.display(q))); list.appendChild(d); });
     renderGoal($("result-goal"), c);
-    if (mode !== "test") setTimeout(() => celebrateIfNeeded(c), 400);
+    setTimeout(() => celebrateIfNeeded(c), 400);
     /* grote knop: de volgende opdracht als er nog een klaarstaat, anders terug naar het startscherm */
     const nxt = openTasks(c).find(t => t.id !== (lastOpts && lastOpts.taskId)); const nb = $("btn-result-next"); nb.textContent = nxt ? "Volgende: " + OK.taskTitle(nxt) : "Klaar"; nb.onclick = () => nxt ? startTask(nxt) : renderHome();
     $("btn-again").textContent = p && !r.taskDone ? `Nog een beurt (nog ${p.total - p.known} te gaan)` : "Nog een beurt";
