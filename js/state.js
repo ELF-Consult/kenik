@@ -25,6 +25,7 @@ window.OK = window.OK || {};
       log: [],                // {d,child,what,n}
       sessions: [],           // afgewerkte oefenbeurten, nieuwste eerst
       texts: [],              // leesteksten {id,title,grade,text,questions:[{q,choices,a,why}],children}
+      toetsen: [],            // toetsen op maat {id,name,child,lang,created,items:[{part,kind,q,a,alts,hint,note}]}
       stats: {},              // stats[childId][itemKey] = {ok,wrong,t,last}
       settings: { p1: 10, p2: 4, goal: 15, goalBonus: 30, accents: false, articles: false, region: "be-nl", lang: "nl" }
     };
@@ -45,6 +46,7 @@ window.OK = window.OK || {};
   OK.resetAll = function (signOut) { S = fresh(); seed(S); OK.save(); if (signOut !== false) { try { localStorage.removeItem("kenik_session"); } catch (e) { } } };
 
   function migrate(s) {
+    if (!Array.isArray(s.toetsen)) s.toetsen = [];
     /* voorbeeldlijsten bestaan niet meer: ze verwarden meer dan ze hielpen */
     const exIds = new Set((s.lists || []).filter(l => l.example).map(l => l.id));
     if (exIds.size) { s.lists = s.lists.filter(l => !exIds.has(l.id) && !/^ex-/.test(l.id)); s.tasks = (s.tasks || []).filter(t => !((t.config && t.config.lists) || []).some(id => exIds.has(id))); }
@@ -143,6 +145,7 @@ window.OK = window.OK || {};
   OK.taskTitle = function (task) {
     const ls = OK.taskLists(task); if (ls) return ls.map(l => l.name).join(", ");
     const m = OK.modules[task.module]; if (!m) return task.module;
+    if (task.module === "toets") { const t = OK.toetsById && OK.toetsById(task.config && task.config.toets); if (t) return "Toets: " + t.name; }
     if (task.module === "lijsten" && task.config && Array.isArray(task.config.lists)) { const n = S.lists.filter(l => task.config.lists.includes(l.id)).map(l => l.name).join(", "); if (n) return n + (task.mode === "test" ? " (toets)" : ""); }
     return m.name + (task.mode === "test" ? " (toets)" : "");
   };

@@ -71,6 +71,10 @@ maand (standaard 40), bijgehouden in `ai_usage`. Secrets bij de edge functions:
 - `AI_MODEL` (optioneel, standaard `claude-sonnet-5-5`), `AI_LIMIT` (optioneel, standaard 40)
 Kosten: ongeveer 1 tot 3 eurocent per handboekfoto, minder dan een cent per leestekst.
 
+Toets op maat (sinds 13 dec 2026): tot 10 foto's van een heel hoofdstuk in één aanvraag (telt als 1 voor de maandlimiet), daarna
+verbetert dezelfde functie open zinnen tijdens de toets (`mode: "grade"`, ook met een kindtoken; telt niet mee voor de limiet).
+Daarvoor leest de functie `JWT_SECRET` (zelfde secret als child-login) en optioneel `AI_MODEL_GRADE` (standaard `claude-haiku-5-5`).
+
 ## 7. Foto met je gsm
 
 Wie aan de laptop zit, klikt in de wizard (stap "foto") op "Neem de foto met je gsm". De laptop maakt via

@@ -20,7 +20,7 @@
   /* client met kindtoken: zelfde database, andere identiteit */
   const childClient = () => window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { global: { headers: { Authorization: "Bearer " + childAuth.access_token } }, auth: { persistSession: false } });
   const db = () => childAuth ? childClient() : sb;
-  const DOC_KEYS = ["lists", "texts", "verbs", "rewards", "tasks", "settings"];
+  const DOC_KEYS = ["lists", "texts", "toetsen", "verbs", "rewards", "tasks", "settings"];
 
   /* ---------- ophalen ---------- */
   /* loopt er al een pull (bv. door visibilitychange net na het inloggen), dan wacht de aanroeper daarop in plaats van meteen
@@ -117,6 +117,8 @@
     mode: "supabase",
     functionUrl: name => cfg.supabaseUrl.replace(/\/$/, "") + "/functions/v1/" + name,
     async accessToken() { if (childAuth) return null; const { data } = await sb.auth.getSession(); return data && data.session ? data.session.access_token : null; },
+    /* token van wie er ook ingelogd is (ouder of kind): voor het verbeteren van open antwoorden */
+    async anyToken() { if (childAuth) return childAuth.access_token; const { data } = await sb.auth.getSession(); return data && data.session ? data.session.access_token : null; },
     /* foto met de gsm: sessie aanmaken (QR) en het resultaat ophalen */
     async createPhotoSession(prompt) { const { data, error } = await sb.rpc("create_photo_session", { p_prompt: prompt }); return error ? { error: error.message } : { token: data }; },
     async photoSession(token) { const { data } = await sb.from("photo_sessions").select("status,result,error").eq("token", token).maybeSingle(); return data; },

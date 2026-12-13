@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Kenik: foto</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="css/app.css?v=2026.11.14-20">
+<link rel="stylesheet" href="css/app.css?v=2026.12.13-1">
 <style>
   .wrap{max-width:520px;margin:0 auto;padding:16px}
   .big-cam{width:100%;font-size:20px;padding:22px}
@@ -43,7 +43,7 @@
   </section>
 </div>
 
-<script src="config.js?v=2026.11.14-20"></script>
+<script src="config.js?v=2026.12.13-1"></script>
 <script>
 (function () {
   "use strict";
@@ -54,7 +54,7 @@
   let files = [];
   const paint = () => { const b = $("shots"); b.innerHTML = ""; files.forEach(f => { const i = document.createElement("img"); i.src = URL.createObjectURL(f); b.appendChild(i); }); $("actions").classList.toggle("hidden", !files.length); $("btn-cam").textContent = files.length ? "📷 Nog een bladzijde" : "📷 Foto nemen"; };
   $("btn-cam").addEventListener("click", () => $("cam").click());
-  $("cam").addEventListener("change", () => { files = files.concat([...$("cam").files]).slice(0, 6); $("cam").value = ""; paint(); });
+  $("cam").addEventListener("change", () => { files = files.concat([...$("cam").files]).slice(0, 10); $("cam").value = ""; paint(); });
   $("btn-reset").addEventListener("click", () => { files = []; paint(); $("msg").textContent = ""; });
   $("btn-more").addEventListener("click", () => { $("bad-msg").textContent = "Een code werkt voor één lijst."; show("s-bad"); });
 

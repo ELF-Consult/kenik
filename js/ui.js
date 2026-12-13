@@ -362,18 +362,18 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === "Enter") { e.preventDefault(); if (sess.locked) { if (Date.now() - sheetAt > 250) advance(); } else check(); }
     else if (e.key === "Backspace") { e.preventDefault(); a.value = a.value.slice(0, -1); }
-    else if (e.key.length === 1 && a.value.length < 40) { e.preventDefault(); a.value += e.key; a.focus(); }
+    else if (e.key.length === 1 && a.value.length < (sess.current() && sess.current().kind === "sentence" ? 160 : 40)) { e.preventDefault(); a.value += e.key; a.focus(); }
   });
   $("question").addEventListener("click", e => { const b = e.target.closest("[data-speak]"); if (b) OK.speak(b.dataset.speak); });
   function renderInput(q) {
     const area = $("input-area"); area.innerHTML = "";
     /* cijferklavier op aanraakschermen en voor de jongsten: grote toetsen, geen schermtoetsenbord */
     const pad = q.kind === "number" && (OK.child().grade <= 2 || "ontouchstart" in window);
-    if (q.kind === "text" || q.kind === "number") {
-      const row = document.createElement("div"); row.className = "answer";
-      row.innerHTML = `<input type="text" id="answer" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="${q.kind === "number" ? "decimal" : "text"}" placeholder="${q.kind === "number" ? "" : "typ je antwoord"}"><button class="btn" id="btn-check" type="button">OK</button>`;
+    if (q.kind === "text" || q.kind === "number" || q.kind === "sentence") {
+      const row = document.createElement("div"); row.className = "answer" + (q.kind === "sentence" ? " sentence" : "");
+      row.innerHTML = `<input type="text" id="answer" autocomplete="off" autocapitalize="${q.kind === "sentence" ? "sentences" : "off"}" spellcheck="false" inputmode="${q.kind === "number" ? "decimal" : "text"}" placeholder="${q.kind === "number" ? "" : q.kind === "sentence" ? "typ de hele zin" : "typ je antwoord"}"><button class="btn" id="btn-check" type="button">OK</button>`;
       area.appendChild(row);
-      if (q.kind === "text" && q.lang === "fr") { const acc = document.createElement("div"); acc.className = "accents"; "é è ê à ç ù î ô ë ï".split(" ").forEach(ch => { const b = document.createElement("button"); b.type = "button"; b.textContent = ch; b.addEventListener("mousedown", e => e.preventDefault()); b.addEventListener("click", () => { const a = $("answer"); const s = a.selectionStart == null ? a.value.length : a.selectionStart; a.value = a.value.slice(0, s) + ch + a.value.slice(a.selectionEnd == null ? s : a.selectionEnd); a.focus(); a.setSelectionRange(s + 1, s + 1); }); acc.appendChild(b); }); area.appendChild(acc); }
+      if ((q.kind === "text" || q.kind === "sentence") && q.lang === "fr") { const acc = document.createElement("div"); acc.className = "accents"; "é è ê à ç ù î ô ë ï".split(" ").forEach(ch => { const b = document.createElement("button"); b.type = "button"; b.textContent = ch; b.addEventListener("mousedown", e => e.preventDefault()); b.addEventListener("click", () => { const a = $("answer"); const s = a.selectionStart == null ? a.value.length : a.selectionStart; a.value = a.value.slice(0, s) + ch + a.value.slice(a.selectionEnd == null ? s : a.selectionEnd); a.focus(); a.setSelectionRange(s + 1, s + 1); }); acc.appendChild(b); }); area.appendChild(acc); }
       if (pad) {
         const kp = document.createElement("div"); kp.className = "keypad";
         /* komma en deelteken alleen als de antwoorden in deze beurt ze nodig hebben; de onderste rij blijft altijd gevuld */
@@ -441,11 +441,31 @@
   function check(given) {
     const q = sess.current(); if (!q || sess.locked) return null;
     if (given === undefined) { const a = $("answer"); if (!a) return null; given = a.value.trim(); if (!given) return null; if (q.stripPron) given = given.replace(/^(je|j'|tu|il|elle|on|nous|vous|ils|elles)\s*'?\s*/i, ""); }
-    const res = sess.answer(given); const fb = $("feedback");
+    if (q.kind === "sentence") {
+      /* zin: eerst de strikte controle; anders kijkt de AI na (juist / bijna / fout met uitleg) */
+      const local = OK.judge(q, given);
+      if (local.ok) return applyAnswer(q, given, local);
+      const fb = $("feedback"); fb.className = "feedback"; fb.textContent = "Kenik kijkt na..."; const a = $("answer"); if (a) a.disabled = true; const s0 = sess;
+      OK.ai.grade(q, given).then(g => {
+        if (sess !== s0 || sess.current() !== q || sess.locked) return;
+        if (a) a.disabled = false;
+        let judged;
+        if (!g) judged = local; /* geen verbinding of niet ingelogd: strikt verbeteren */
+        else if (g.verdict === "juist") judged = { ok: true, exact: true };
+        else if (g.verdict === "bijna") judged = { ok: true, exact: false, note: (g.note ? g.note + " " : "") + "Juist is: " + g.correct };
+        else judged = { ok: false, note: g.note || "" };
+        applyAnswer(q, given, judged);
+      });
+      return null;
+    }
+    return applyAnswer(q, given);
+  }
+  function applyAnswer(q, given, judged) {
+    const res = sess.answer(given, judged); const fb = $("feedback");
     if (res.status === "ok") {
       fb.textContent = ""; fb.className = "feedback"; $("hint").classList.add("hidden"); renderPlayGrow(OK.child(), true);
       let body = res.r.exact ? "" : `<p>${esc(res.r.note)}</p>`;
-      if (q.explain && (sess.tries > 0 || q.kind === "number" && /:/.test(q.prompt.main || ""))) body += `<div class="sheet-explain">${q.explain}</div>`;
+      if (q.explain && q.kind !== "sentence" && (sess.tries > 0 || q.kind === "number" && /:/.test(q.prompt.main || ""))) body += `<div class="sheet-explain">${q.explain}</div>`;
       const pts = (res.pts || 0) + (res.goalBonus || 0);
       $("coin-count").textContent = OK.child().points;
       const a = $("answer"); if (a) a.disabled = true;
@@ -453,19 +473,20 @@
       showSheet(res.r.exact ? "ok" : "ok note", res.r.exact ? OK.pick(OK.t("praise")) : "Juist, maar let op", body, pts, body ? 2000 : 900);
     } else if (res.status === "retry") {
       fb.className = "feedback bad"; fb.textContent = OK.t("retry");
-      const a = $("answer"); if (a) { a.value = ""; a.focus(); }
-      if (q.hint) { $("hint").innerHTML = q.hint; $("hint").classList.remove("hidden"); }
+      const a = $("answer"); if (a) { if (q.kind !== "sentence") a.value = ""; a.focus(); }
+      const tip = res.r && res.r.note ? esc(res.r.note) : q.hint;
+      if (tip) { $("hint").innerHTML = tip; $("hint").classList.remove("hidden"); }
     } else {
-      reveal(q, sess.mode === "test" ? "Niet juist" : "Bijna!");
+      reveal(q, sess.mode === "test" ? "Niet juist" : "Bijna!", res.r && res.r.note);
     }
     return res;
   }
-  function reveal(q, title) {
+  function reveal(q, title, note) {
     const fb = $("feedback"); fb.textContent = ""; fb.className = "feedback"; $("hint").classList.add("hidden");
     const a = $("answer"); if (a) a.disabled = true;
     if (q.kind === "map") { const t = $("input-area").querySelector(`[data-layer="${q.target.layer}"][data-id="${q.target.id}"]`); if (t) t.classList.add("right"); }
     if (q.kind === "words") String(q.answer).split(",").forEach(i => { const el = $("input-area").querySelector(`.word[data-i="${i}"]`); if (el) el.classList.add("right"); });
-    showSheet("bad", title, `<p class="sheet-label">${OK.t("it_is")}</p><p class="sheet-answer">${esc(OK.display(q))}</p>` + (q.explain ? `<div class="sheet-explain">${q.explain}</div>` : ""), 0, 0);
+    showSheet("bad", title, `<p class="sheet-label">${OK.t("it_is")}</p><p class="sheet-answer">${esc(OK.display(q))}</p>` + (note ? `<div class="sheet-explain">${esc(note)}</div>` : q.explain ? `<div class="sheet-explain">${q.explain}</div>` : ""), 0, 0);
   }
   $("btn-skip").addEventListener("click", () => { if (!sess || sess.locked) return; const q = sess.current(); sess.skip(); reveal(q, "Zo zit het"); });
   $("btn-quit").addEventListener("click", () => { if (sess && sess.results.length) finish(); else { hideSheet(); sess = null; renderHome(); } });
@@ -477,13 +498,14 @@
     /* eerste tegel = deze beurt; de stand van de hele lijst komt apart eronder, anders lijken de getallen niet te kloppen (15 vragen, lijst van 19) */
     $("result-stats").innerHTML = `<div class="stat good"><b>${r.ok} van ${r.n}</b><span>meteen juist</span></div><div class="stat coin-stat"><b>+${r.total}</b><span>coins verdiend</span></div>`;
     const list = $("result-list"); list.innerHTML = "";
+    if (r.parts && r.parts.length > 1) { const pr = h("div", "parts"); r.parts.forEach(x => { const d = h("div", "part " + (x.ok === x.n ? "good" : x.ok >= x.n * .7 ? "warn" : "bad")); d.innerHTML = `<b>${x.ok}/${x.n}</b><span>${esc(x.name)}</span>`; pr.appendChild(d); }); list.appendChild(pr); }
     if (p) {
       const left = p.total - p.known, notAsked = Math.max(0, left - r.wrong.length);
       const parts = []; if (r.wrong.length) parts.push(`${r.wrong.length} ${r.wrong.length === 1 ? "woord dat" : "woorden die"} niet meteen ${r.wrong.length === 1 ? "lukte" : "lukten"}`); if (notAsked) parts.push(`${notAsked} ${notAsked === 1 ? "woord dat" : "woorden die"} nog niet aan bod ${notAsked === 1 ? "kwam" : "kwamen"}`);
       list.appendChild(h("p", null, r.taskDone ? `De hele lijst van ${p.total} is gekend.` : `De lijst: ${p.known} van ${p.total} gekend. Nog ${left} te gaan${parts.length ? " (" + parts.join(" en ") + ")" : ""}. Die komen de volgende keer terug.`));
     }
     if (r.wrong.length) list.appendChild(h("p", "muted small", "Nog eens bekijken:"));
-    r.wrong.forEach(x => { const d = h("div", "item"); const q = x.q; const left = h("span"); left.appendChild(h("span", null, (q.prompt.main || q.prompt.meta || "").replace(/<[^>]+>/g, ""))); left.appendChild(h("span", "muted small", x.ok ? "  (pas de tweede keer juist)" : x.given ? `  (jij zei ${x.given})` : "  (overgeslagen)")); d.appendChild(left); d.appendChild(h("strong", null, OK.display(q))); list.appendChild(d); });
+    r.wrong.forEach(x => { const d = h("div", "item"); const q = x.q; const left = h("span"); left.appendChild(h("span", null, (q.prompt.main || q.prompt.meta || "").replace(/<[^>]+>/g, ""))); left.appendChild(h("span", "muted small", x.ok ? "  (pas de tweede keer juist)" : x.given ? `  (jij zei ${x.given})` : "  (overgeslagen)")); if (x.note) left.appendChild(h("span", "muted small note", x.note)); d.appendChild(left); d.appendChild(h("strong", null, OK.display(q))); list.appendChild(d); });
     renderGoal($("result-goal"), c);
     if (mode !== "test") setTimeout(() => celebrateIfNeeded(c), 400);
     /* grote knop: de volgende opdracht als er nog een klaarstaat, anders terug naar het startscherm */

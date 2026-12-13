@@ -312,6 +312,21 @@
     });
     if (!S().lists.length) list.appendChild(el("p", "muted small", "Nog geen lijsten."));
     card2.appendChild(list);
+    /* toetsen op maat: één regel per toets, met het kind en de delen; verwijderen haalt ook de opdracht weg */
+    const toetsen = S().toetsen || [];
+    if (toetsen.length) {
+      const ct = el("div", "card stack"); root.appendChild(ct);
+      ct.appendChild(el("div", "q-head", `<h3>Toetsen op maat</h3><span class="muted small">${toetsen.length}</span>`));
+      const tl = el("div", "list");
+      toetsen.slice().reverse().forEach(t => {
+        const parts = [...new Set(t.items.map(i => i.part))]; const k = OK.childById(t.child);
+        const d = el("div", "lrow", `<div class="lrow-main"><strong>${esc(t.name)}</strong><span class="muted small"><span class="tag">${esc(k ? k.name : "?")}</span> ${t.items.length} vragen · ${parts.map(esc).join(", ")}</span></div>`);
+        const r = el("div", "lrow-actions");
+        const x = el("button", "x", "✕"); x.type = "button"; x.title = "Toets verwijderen"; x.addEventListener("click", () => { if (x.dataset.armed) { S().toetsen = S().toetsen.filter(q => q !== t); S().tasks = S().tasks.filter(q => !(q.module === "toets" && q.config && q.config.toets === t.id)); OK.save(); renderLists(); } else { x.dataset.armed = "1"; x.textContent = "Zeker?"; setTimeout(() => { delete x.dataset.armed; x.textContent = "✕"; }, 3000); } });
+        r.appendChild(x); d.appendChild(r); tl.appendChild(d);
+      });
+      ct.appendChild(tl);
+    }
     const card3 = el("div", "card stack"); root.appendChild(card3);
     renderTexts(card3);
 
@@ -509,7 +524,8 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
         sessions.slice(0, 40).forEach(x => {
           const m = OK.modules[x.module]; const tagCls = x.pct >= 90 ? "good" : x.pct >= 60 ? "warn" : "bad";
           const d = el("details", "session"); d.innerHTML = `<summary><span class="row between"><span><strong>${m ? esc(m.name) : esc(x.module)}</strong> <span class="tag">${x.mode === "test" ? "toets" : "oefenen"}${x.task ? " · opdracht" : ""}</span><br><span class="muted small">${new Date(x.d).toLocaleString("nl-BE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></span><span class="row"><span class="tag ${tagCls}">${x.ok}/${x.n} · ${x.pct}%</span>${x.points ? `<span class="tag">+${x.points}</span>` : ""}</span></span></summary>
-            <div class="table-wrap"><table><thead><tr><th>Vraag</th><th>Antwoord</th><th>Ingevuld</th><th></th></tr></thead><tbody>${x.items.map(it => `<tr><td>${esc(it.label)}</td><td>${esc(it.answer)}</td><td class="${it.ok ? "" : "muted"}">${esc(it.given || "-")}${it.first && it.first !== it.given ? ` <span class="muted small">(eerst: ${esc(it.first)})</span>` : ""}</td><td>${it.ok ? (it.tries ? '<span class="tag warn">2e poging</span>' : '<span class="tag good">juist</span>') : '<span class="tag bad">fout</span>'}</td></tr>`).join("")}</tbody></table></div>`;
+            ${Array.isArray(x.parts) && x.parts.length > 1 ? `<p class="small">${x.parts.map(p => `<span class="tag ${p.ok === p.n ? "good" : p.ok >= p.n * .7 ? "warn" : "bad"}">${esc(p.name)} ${p.ok}/${p.n}</span>`).join(" ")}</p>` : ""}
+            <div class="table-wrap"><table><thead><tr><th>Vraag</th><th>Antwoord</th><th>Ingevuld</th><th></th></tr></thead><tbody>${x.items.map(it => `<tr><td>${esc(it.label)}</td><td>${esc(it.answer)}</td><td class="${it.ok ? "" : "muted"}">${esc(it.given || "-")}${it.first && it.first !== it.given ? ` <span class="muted small">(eerst: ${esc(it.first)})</span>` : ""}${it.note ? ` <span class="muted small">${esc(it.note)}</span>` : ""}</td><td>${it.ok ? (it.tries ? '<span class="tag warn">2e poging</span>' : '<span class="tag good">juist</span>') : '<span class="tag bad">fout</span>'}</td></tr>`).join("")}</tbody></table></div>`;
           sl.appendChild(d);
         });
         out.appendChild(sl);
@@ -571,7 +587,7 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
   /* kind (naam en leerjaar) -> foto -> nakijken -> tegen wanneer -> doorgeven. Alles krijgt een standaardwaarde;
      wat een ouder zelden aanpast (aantal vragen, toets, bonus) zit achter "Meer opties". */
   let wz = null;
-  const WZ_N = { kid: 1, ready: 0, what: 0, gen: 2, who: 1, photo: 2, type: 2, phone: 2, reading: 2, review: 3, when: 4, done: 0 };
+  const WZ_N = { kid: 1, ready: 0, what: 0, gen: 2, who: 1, photo: 2, treview: 3, type: 2, phone: 2, reading: 2, review: 3, when: 4, done: 0 };
   const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
   const localISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const wzHead = (title, sub) => el("div", "stack wz-head", `<h1>${esc(title)}</h1>${sub ? `<p class="muted">${esc(sub)}</p>` : ""}`);
@@ -581,7 +597,7 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
   OK.wizardNewList = function (childId) { if (wz) wzGo("photo"); else OK.openWizard(childId); };
   OK.openWizard = function (childId, opts) {
     const kids = S().children; opts = opts || {};
-    wz = { child: childId || (kids.length === 1 ? kids[0].id : null), step: null, hist: [], items: [], verbs: [], name: "", subject: "Frans", listId: null, taskId: null, task: !!opts.task, module: null, config: null };
+    wz = { child: childId || (kids.length === 1 ? kids[0].id : null), step: null, hist: [], items: [], verbs: [], name: "", subject: "Frans", listId: null, taskId: null, task: !!opts.task, module: null, config: null, toets: false };
     OK.show("s-wizard"); wzGo(!kids.length ? "kid" : wz.child ? (wz.task ? "what" : "photo") : "who");
   };
   function wzGo(step, noHist) {
@@ -610,7 +626,7 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
     files = files.slice(0, fn.maxImages || 4); if (!files.length) return;
     wz.listId = null; wzGo("reading"); photoCtl = new AbortController();
     try {
-      const data = await fn.json(OK.photoPrompt(), { images: files, signal: photoCtl.signal });
+      const data = await fn.json(wz.toets ? OK.toetsPrompt(wzChild().grade) : OK.photoPrompt(), { images: files, signal: photoCtl.signal, maxTokens: wz.toets ? 8000 : 4000 });
       if (!wz || wz.step !== "reading") return;
       wzApply(data);
     } catch (e) { if (wz && wz.step === "reading") { wzGo("photo", true); wzMsg(OK.ai.errorText(e, "Lezen mislukt.")); } }
@@ -619,12 +635,22 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
   /* resultaat van een gelezen foto (laptop of gsm) naar de nakijkstap */
   function wzApply(data) {
     data = data || {};
+    if (wz.toets) { wzApplyToets(data); return; }
     const items = Array.isArray(data.items) ? data.items.filter(w => w && w.q && w.a).map(w => ({ q: String(w.q), a: String(w.a), check: !!w.check })) : [];
     if (!items.length) { wzGo("photo", true); wzMsg("Niets herkend. Probeer een scherpere foto, recht van boven, met goed licht."); return; }
     wz.verbs = Array.isArray(data.verbs) ? data.verbs.filter(v => v && v.inf) : [];
     const pack = items.every(w => w.q.trim().toLowerCase() === w.a.trim().toLowerCase());
     wz.items = items; wz.name = data.title ? String(data.title) : ""; wz.subject = pack ? "__pack" : (OK.SUBJECTS.includes(data.subject) ? data.subject : "Andere");
     wzGo("review", true);
+  }
+  /* toets op maat: de delen en vragen die Kenik voorstelt naar de nakijkstap */
+  function wzApplyToets(data) {
+    const parts = Array.isArray(data.parts) ? data.parts : [];
+    const items = [];
+    parts.forEach(p => { const name = String(p && p.name || "Vragen").trim() || "Vragen"; (Array.isArray(p.items) ? p.items : []).forEach(it => { if (!it || !it.q || !it.a) return; items.push({ part: name, kind: it.kind === "sentence" ? "sentence" : "text", q: String(it.q), a: String(it.a), alts: Array.isArray(it.alts) ? it.alts.map(String).filter(Boolean) : [], hint: it.hint ? String(it.hint) : "", note: it.note ? String(it.note) : "" }); }); });
+    if (!items.length) { wzGo("photo", true); wzMsg("Kenik kon hier geen toets van maken. Probeer scherpere foto's, recht van boven, met goed licht."); return; }
+    wz.titems = items; wz.name = data.title ? String(data.title) : ""; wz.tlang = /^(fr|en|nl|la)$/.test(data.lang) ? data.lang : "fr";
+    wzGo("treview", true);
   }
   let phoneTimer = null;
   const stopPhone = () => { if (phoneTimer) clearInterval(phoneTimer); phoneTimer = null; };
@@ -672,7 +698,7 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
       const c = wzChild();
       body.appendChild(wzHead(`Wat moet ${esc(c.name)} kennen?`, `Kies een oefening, of maak een lijst van een foto uit het handboek.`));
       /* de oefeningen die bij dit kind aan staan, per vak; de ouder kiest hier meteen wat er geoefend moet worden */
-      const mods = Object.values(OK.modules).filter(m => c.modules[m.id]);
+      const mods = Object.values(OK.modules).filter(m => c.modules[m.id] && !m.hidden);
       const groups = {}; mods.forEach(m => { (groups[m.group] = groups[m.group] || []).push(m); });
       Object.entries(groups).forEach(([g, ms]) => {
         body.appendChild(el("h3", "wz-group", esc(g)));
@@ -682,8 +708,11 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
       });
       if (!mods.length) body.appendChild(el("p", "muted small", `Bij ${esc(c.name)} staat nog geen oefening aan. Zet er een aan via Meer › Kinderen › Instellen, of maak een lijst van een foto.`));
       body.appendChild(el("h3", "wz-group", "Uit het handboek"));
-      const a = el("button", "opt-row", `<span class="opt-ico">${ICO_CAM.replace('width="36" height="36"', 'width="22" height="22"')}<span>Lijst maken van een foto</span></span><span class="muted small">Woordjes, begrippen, vervoegingen</span>`); a.type = "button"; a.addEventListener("click", () => wzGo("photo"));
+      const a = el("button", "opt-row", `<span class="opt-ico">${ICO_CAM.replace('width="36" height="36"', 'width="22" height="22"')}<span>Lijst maken van een foto</span></span><span class="muted small">Woordjes, begrippen, vervoegingen</span>`); a.type = "button"; a.addEventListener("click", () => { wz.toets = false; wzGo("photo"); });
       body.appendChild(a);
+      /* toets op maat: alle bladzijden van een hoofdstuk, Kenik maakt er één toets van en verbetert ook open zinnen */
+      const tb = el("button", "opt-row", `<span class="opt-ico">${ICO_GEN.replace('width="36" height="36"', 'width="22" height="22"')}<span>Toets op maat van een heel hoofdstuk</span></span><span class="muted small">Fotografeer alle bladzijden; Kenik maakt de toets en verbetert ze</span>`); tb.type = "button"; tb.addEventListener("click", () => { wz.toets = true; wzGo("photo"); });
+      body.appendChild(tb);
     },
     /* instellingen van de gekozen oefening (bv. welke tafels, welke spellingregels) */
     gen(body) {
@@ -704,7 +733,8 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
     /* foto eerst: geen naam, vak of instelling vooraf */
     photo(body) {
       const c = wzChild();
-      body.appendChild(wzHead(`Wat moet ${c.name} kennen?`, "Trek een foto van de bladzijde in het boek of schrift. Woordjes, begrippen of vervoegingen: Kenik leest ze zelf."));
+      body.appendChild(wz.toets ? wzHead(`Fotografeer alles wat ${c.name} moet kennen`, "Alle bladzijden van het hoofdstuk, ook de woordenlijst en de grammatica, tot 10 foto's. Kenik maakt er één toets van met delen (woordenschat, werkwoorden, ...).")
+        : wzHead(`Wat moet ${c.name} kennen?`, "Trek een foto van de bladzijde in het boek of schrift. Woordjes, begrippen of vervoegingen: Kenik leest ze zelf."));
       const camIco = `<span class="photo-ico"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8 h3.5 l1.5 -2.5 h6 l1.5 2.5 h3.5 a1 1 0 0 1 1 1 v9.5 a1 1 0 0 1 -1 1 h-16 a1 1 0 0 1 -1 -1 v-9.5 a1 1 0 0 1 1 -1z"/><circle cx="12" cy="13.5" r="3.6"/></svg></span>`;
       const fileIco = `<span class="photo-ico"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17.5 l5 -4.5 l3.5 3 l3 -2.5 l5 4"/></svg></span>`;
       /* gsm of tablet: aanraakscherm zonder muis, of een mobiele browser (iPad meldt zich als Mac, vandaar ook maxTouchPoints). Daar opent "Foto maken" meteen de camera. */
@@ -729,7 +759,7 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
       body.appendChild(inp); body.appendChild(el("p", "small", "")).id = "wz-msg";
       const links = el("div", "stack wz-links");
       /* aan een laptop zonder camera: de foto met de gsm nemen via een QR-code */
-      const ty = el("button", "linklike", "Liever zelf typen of plakken"); ty.type = "button"; ty.addEventListener("click", () => wzGo("type")); links.appendChild(ty);
+      if (!wz.toets) { const ty = el("button", "linklike", "Liever zelf typen of plakken"); ty.type = "button"; ty.addEventListener("click", () => wzGo("type")); links.appendChild(ty); }
       body.appendChild(links);
       sampleAvailable().then(fn => { if (!fn && wz && wz.step === "photo") { body.querySelectorAll(".photo-drop").forEach(b => b.disabled = true); wzMsg(OK.ai.reason); } });
     },
@@ -739,7 +769,7 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
       const box = el("div", "phone-box row"); const qr = el("div"); qr.id = "phone-qr"; const side = el("div", "stack");
       side.innerHTML = `<p class="muted small">Of typ op je gsm:<br><strong id="phone-url"></strong></p><p class="small" id="wz-msg">Code maken...</p>`;
       box.append(qr, side); body.appendChild(box);
-      const r = await OK.backend.createPhotoSession(OK.photoPrompt());
+      const r = await OK.backend.createPhotoSession(wz.toets ? OK.toetsPrompt(wzChild().grade) : OK.photoPrompt());
       if (!wz || wz.step !== "phone") return;
       if (!r || r.error) { wzMsg("Kon geen code maken: " + (r && r.error || "onbekend")); return; }
       const url = location.origin + location.pathname.replace(/[^/]*$/, "") + "foto.html#" + r.token;
@@ -755,7 +785,7 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
       }, 2500);
     },
     reading(body) {
-      body.appendChild(el("div", "stack wz-wait", `<div class="spinner" aria-hidden="true"></div><h2>Kenik leest de foto</h2><p class="muted">Dit duurt meestal 10 tot 40 seconden.</p>`));
+      body.appendChild(el("div", "stack wz-wait", wz.toets ? `<div class="spinner" aria-hidden="true"></div><h2>Kenik maakt de toets</h2><p class="muted">Alle bladzijden lezen en vragen bedenken: reken op 1 tot 2 minuten.</p>` : `<div class="spinner" aria-hidden="true"></div><h2>Kenik leest de foto</h2><p class="muted">Dit duurt meestal 10 tot 40 seconden.</p>`));
       const st = el("button", "btn ghost", "Stop"); st.type = "button"; st.addEventListener("click", () => { if (photoCtl) photoCtl.abort(); }); body.appendChild(st);
     },
     type(body) {
@@ -802,6 +832,41 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
         wzGo("when");
       });
     },
+    /* toets op maat nakijken: per deel de vragen, aanpassen of schrappen, dan opslaan */
+    treview(body) {
+      const c = wzChild(); const items = wz.titems || [];
+      body.appendChild(wzHead("Klopt deze toets?", `${items.length} vragen. Schrap wat je niet wil, verbeter wat fout gelezen is. Vragen met "zin" verbetert de AI tijdens de toets.`));
+      body.appendChild(el("label", "f", `Naam<input type="text" id="wz-tname" value="${esc(wz.name)}" placeholder="bv. Frans M15: le corps">`));
+      const box = el("div", "stack"); body.appendChild(box);
+      const read = () => { wz.name = $("wz-tname").value; box.querySelectorAll("tr[data-i]").forEach(tr => { const it = items[+tr.dataset.i]; it.q = tr.querySelector("[data-q]").value; it.a = tr.querySelector("[data-a]").value; }); };
+      const draw = () => {
+        box.innerHTML = "";
+        const parts = [...new Set(items.map(i => i.part))];
+        parts.forEach(pn => {
+          const idx = items.map((it, i) => it.part === pn ? i : -1).filter(i => i >= 0); if (!idx.length) return;
+          box.appendChild(el("h3", "wz-group", `${esc(pn)} <span class="muted small">(${idx.length})</span>`));
+          const tw = el("div", "table-wrap", `<table class="review"><thead><tr><th>Vraag</th><th>Antwoord</th><th></th></tr></thead><tbody></tbody></table>`); const tb = tw.querySelector("tbody");
+          idx.forEach(i => { const it = items[i];
+            const tr = el("tr", "", `<td><input type="text" data-q value="${esc(it.q)}"></td><td><input type="text" data-a value="${esc(it.a)}">${it.kind === "sentence" ? `<span class="checknote">zin, AI verbetert</span>` : ""}</td><td><button class="x" type="button" title="Schrappen" aria-label="Schrappen">✕</button></td>`); tr.dataset.i = i;
+            tr.querySelector(".x").addEventListener("click", () => { read(); items.splice(i, 1); draw(); });
+            tb.appendChild(tr); });
+          box.appendChild(tw);
+        });
+      };
+      draw();
+      body.appendChild(el("p", "small", "")).id = "wz-msg";
+      const save = el("button", "btn big wide", "Klopt, toets klaarzetten"); save.type = "button"; body.appendChild(save);
+      save.addEventListener("click", () => {
+        read(); const name = wz.name.trim(); const clean = items.map(it => Object.assign({}, it, { q: it.q.trim(), a: it.a.trim() })).filter(it => it.q && it.a);
+        if (!name) { wzMsg("Geef de toets eerst een naam."); $("wz-tname").focus(); return; }
+        if (!clean.length) { wzMsg("Er staan geen vragen meer in."); return; }
+        S().toetsen = S().toetsen || [];
+        const t = { id: OK.uid(), name, child: c.id, lang: wz.tlang || "fr", created: OK.nowISO(), items: clean };
+        S().toetsen.push(t); OK.save();
+        wz.listId = null; wz.module = "toets"; wz.config = { toets: t.id }; wz.tcount = clean.length;
+        wzGo("when");
+      });
+    },
     /* één vraag die de opdracht aanmaakt */
     when(body) {
       const c = wzChild(), l = wzList(), gm = wz.module ? OK.modules[wz.module] : null; if (!l && !gm) { wzGo("what", true); return; }
@@ -817,8 +882,8 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
       row("Geen datum, gewoon oefenen", "", null);
       body.appendChild(opts);
       body.appendChild(el("p", "muted small", `${esc(c.name)} ziet dit bovenaan bij het openen van Kenik. Jij ziet wanneer het gekend is.`));
-      const det = el("details", "wz-more", `<summary class="linklike">Meer opties: aantal vragen, bonus</summary>
-        <div class="row" style="margin-top:12px"><label class="f" style="max-width:170px">Vragen per beurt<select id="wz-count"><option>10</option><option ${c.grade > 2 ? "selected" : ""}>15</option><option>20</option><option>30</option></select></label>
+      const det = el("details", "wz-more", `<summary class="linklike">Meer opties: ${wz.module === "toets" ? "bonus" : "aantal vragen, bonus"}</summary>
+        <div class="row" style="margin-top:12px"><label class="f ${wz.module === "toets" ? "hidden" : ""}" style="max-width:170px">Vragen per beurt<select id="wz-count"><option>10</option><option ${c.grade > 2 ? "selected" : ""}>15</option><option>20</option><option>30</option></select></label>
         <label class="f" style="max-width:150px">Bonus (coins)<input type="number" id="wz-bonus" min="0" value="50"></label></div>`); body.appendChild(det);
       body.appendChild(next);
       next.addEventListener("click", () => {
@@ -830,7 +895,7 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
           config = l.pack ? { types: ["dictee", "kies"], packs: [], own: [l.id] } : { lists: [l.id], dir: "q-a" };
           if (!c.modules[module]) c.modules[module] = (!l.pack ? null : m.defaultsFor && m.defaultsFor(c.grade, OK.region())) || (l.pack ? { types: ["dictee", "kies"], packs: [], own: "all" } : { lists: [l.id], dir: "q-a" });
         } else { module = wz.module; config = wz.config || {}; }
-        const t = { id: OK.uid(), child: c.id, module, config, mode: "practice", count: +$("wz-count").value, due: due || null, bonus: Math.max(0, +$("wz-bonus").value || 0), status: "open", created: OK.nowISO() };
+        const t = { id: OK.uid(), child: c.id, module, config, mode: "practice", count: module === "toets" ? (wz.tcount || 30) : +$("wz-count").value, due: due || null, bonus: Math.max(0, +$("wz-bonus").value || 0), status: "open", created: OK.nowISO() };
         S().tasks.push(t); wz.taskId = t.id; OK.save(); wzGo("done");
       });
     },

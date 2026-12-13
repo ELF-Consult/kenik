@@ -49,7 +49,7 @@
       for (const c of cands) { const v = parseNum(c); if (!isNaN(v) && Math.abs(v - g) < 1e-6) { if (item.simplify && norm(c) !== norm(given)) return { ok: true, exact: false, note: "Juist, maar vereenvoudig: " + c }; return { ok: true, exact: true }; } }
       return { ok: false };
     }
-    // tekst
+    // tekst (en zinnen: eerst dezelfde strikte controle; wat daar niet door komt, bekijkt de AI, zie ui.js)
     const exp = [item.answer].concat(item.alts || []).flatMap(OK.alts);
     const g0 = norm(given);
     if (exp.some(e => norm(e) === g0)) return { ok: true, exact: true };
@@ -116,7 +116,8 @@
     let qs;
     const task = opts.taskId ? OK.state().tasks.find(x => x.id === opts.taskId) : null;
     const taskLists = OK.taskLists(task);
-    if (opts.mode === "test") qs = isGen ? pool.slice(0, n) : OK.shuffle(pool.slice());
+    if (m.ordered) qs = pool.slice(0, n || pool.length); /* toets op maat: alle vragen, in de volgorde van de delen */
+    else if (opts.mode === "test") qs = isGen ? pool.slice(0, n) : OK.shuffle(pool.slice());
     else if (taskLists) {
       /* opdracht op een lijst: eerst wat het kind nog niet kent, aangevuld met een paar gekende ter herhaling */
       const st = OK.statsOf(child.id); const known = [], unknown = [];
@@ -128,10 +129,10 @@
     const s = { child, module: m, mode: opts.mode, taskId: opts.taskId || null, qs, i: 0, tries: 0, results: [], points: 0, locked: false, t0: 0 };
     s.current = () => s.qs[s.i];
     s.start = () => { s.tries = 0; s.firstGiven = ""; s.locked = false; s.t0 = Date.now(); };
-    /* answer(given) -> {status:'ok'|'retry'|'reveal', r, pts, streakBonus, goalBonus} */
-    s.answer = function (given) {
+    /* answer(given, judged?) -> {status:'ok'|'retry'|'reveal', r, pts, streakBonus, goalBonus}; judged = een oordeel van buitenaf (AI) in plaats van OK.judge */
+    s.answer = function (given, judged) {
       const q = s.current(); if (!q || s.locked) return null;
-      const r = OK.judge(q, given); const set = OK.state().settings;
+      const r = judged || OK.judge(q, given); const set = OK.state().settings;
       if (r.ok) {
         s.locked = true;
         const st = OK.stat(child.id, q.key); st.ok++; st.lastOk = s.tries === 0; st.t = Math.round(st.t * 0.6 + (Date.now() - s.t0) * 0.4); st.last = Date.now();
@@ -141,12 +142,12 @@
         OK.logExercise(child.id, pts);
         if (s.mode !== "test" && before + 1 === set.goal && set.goalBonus) { OK.addPoints(child.id, set.goalBonus, "dagdoel"); goalBonus = set.goalBonus; }
         s.points += pts + goalBonus;
-        s.results.push({ q, ok: true, tries: s.tries, given, first: s.firstGiven || "" });
+        s.results.push({ q, ok: true, tries: s.tries, given, first: s.firstGiven || "", note: r.note || "" });
         OK.save();
         return { status: "ok", r, pts, streakBonus, goalBonus };
       }
       s.tries++; { const st = OK.stat(child.id, q.key); st.wrong++; st.lastOk = false; } child.streak = 0; OK.save();
-      if (s.mode === "test" || s.tries >= 2) { s.locked = true; s.results.push({ q, ok: false, given, first: s.firstGiven || "" }); return { status: "reveal", r }; }
+      if (s.mode === "test" || s.tries >= 2) { s.locked = true; s.results.push({ q, ok: false, given, first: s.firstGiven || "", note: r.note || "" }); return { status: "reveal", r }; }
       s.firstGiven = given; /* eerste foute antwoord, voor het ouderpaneel */
       return { status: "retry", r };
     };
@@ -166,16 +167,19 @@
       /* bewaar de beurt voor het ouderpaneel */
       if (n) {
         const st = OK.state(); st.sessions = st.sessions || [];
-        st.sessions.unshift({ id: OK.uid(), child: child.id, module: m.id, mode: s.mode, d: OK.nowISO(), n, ok, pct, points: s.points + bonus, task: !!taskDone,
-          items: s.results.map(r => ({ label: OK.itemLabel(r.q), answer: OK.display(r.q), given: r.given || "", ok: r.ok, tries: r.tries || 0, first: r.first || "" })) });
+        const parts = s.results.some(r => r.q.part) ? OK.partSummary(s.results) : null;
+        st.sessions.unshift({ id: OK.uid(), child: child.id, module: m.id, mode: s.mode, d: OK.nowISO(), n, ok, pct, points: s.points + bonus, task: !!taskDone, parts,
+          items: s.results.map(r => ({ label: OK.itemLabel(r.q), answer: OK.display(r.q), given: r.given || "", ok: r.ok, tries: r.tries || 0, first: r.first || "", note: r.note || "" })) });
         if (st.sessions.length > 400) st.sessions.length = 400;
       }
       OK.save();
-      return { n, ok, pct, bonus, total: s.points + bonus, taskDone, progress, wrong: s.results.filter(r => !r.ok || r.tries > 0) };
+      return { n, ok, pct, bonus, total: s.points + bonus, taskDone, progress, wrong: s.results.filter(r => !r.ok || r.tries > 0), parts: s.results.some(r => r.q.part) ? OK.partSummary(s.results) : null };
     };
     return s;
   };
 
+  /* Per deel (toets op maat): [{ name, ok, n }] in de volgorde van de toets; ok = meteen juist */
+  OK.partSummary = results => { const out = []; results.forEach(r => { const name = r.q.part || "Overige"; let p = out.find(x => x.name === name); if (!p) { p = { name, ok: 0, n: 0 }; out.push(p); } p.n++; if (r.ok && !r.tries) p.ok++; }); return out; };
   /* Korte omschrijving van een vraag, voor overzichten */
   OK.itemLabel = q => { const p = q.prompt || {}; if (q.kind === "words") return (p.meta || "") + ": " + q.words.join(" "); if (q.flash) return "Flitswoord"; if (q.speak) return "Dictee"; const t = (p.main || p.meta || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(); return (t || (q.kind === "order" ? (q.items || []).join(", ") : q.key)).slice(0, 120); };
   /* Weergave van een antwoord voor "het is: ..." */

@@ -23,10 +23,10 @@
   function serverFn() {
     const b = OK.backend; if (!b || b.mode !== "supabase" || !b.accessToken || !b.functionUrl) return null;
     return {
-      via: "server", maxImages: 6,
+      via: "server", maxImages: 10,
       async json(prompt, opts) {
         opts = opts || {}; const token = await b.accessToken(); if (!token) throw { code: "not_signed_in" };
-        const images = []; for (const f of (opts.images || []).slice(0, 6)) images.push(await toJpeg(f, 1600));
+        const images = []; for (const f of (opts.images || []).slice(0, 10)) images.push(await toJpeg(f, 1600));
         const r = await fetch(b.functionUrl("ai"), { method: "POST", signal: opts.signal, headers: { "content-type": "application/json", authorization: "Bearer " + token }, body: JSON.stringify({ prompt, images, max_tokens: opts.maxTokens || 4000 }) });
         let d = null; try { d = await r.json(); } catch (e) { }
         if (!r.ok) throw { code: r.status === 429 ? "quota" : r.status === 401 ? "not_signed_in" : "server", message: d && d.error || ("Fout " + r.status) };
@@ -56,6 +56,22 @@
     return promise;
   };
   OK.ai.reset = () => { promise = null; };
+
+  /* Open antwoord (een zin) laten verbeteren: ouder of kind, via de Kenik-server. Geeft null als dat hier niet kan (dan verbetert Kenik strikt zelf).
+     -> { verdict: "juist"|"bijna"|"fout", correct, note } */
+  OK.ai.grade = async function (q, given) {
+    const b = OK.backend; if (!b || b.mode !== "supabase" || !b.anyToken || !b.functionUrl) return null;
+    const token = await b.anyToken(); if (!token) return null;
+    const strip = h => String(h || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 20000);
+    try {
+      const r = await fetch(b.functionUrl("ai"), { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", authorization: "Bearer " + token },
+        body: JSON.stringify({ mode: "grade", lang: q.lang || "fr", question: strip(q.prompt && q.prompt.main), expected: q.answer, note: strip(q.explain), given }) });
+      const d = await r.json().catch(() => null);
+      if (!r.ok || !d || !d.json) return null;
+      return d.json;
+    } catch (e) { return null; } finally { clearTimeout(timer); }
+  };
   OK.ai.errorText = function (e, fallback) {
     const c = e && e.code;
     if (c === "cancelled" || (e && e.name === "AbortError")) return "Gestopt.";
