@@ -112,11 +112,12 @@
     const child = opts.child, m = OK.modules[opts.moduleId];
     const isGen = !!m.generator;
     const n = opts.mode === "test" ? (isGen ? (opts.count || 15) : null) : (opts.count || 15);
-    let pool = OK.buildPool(child, opts.moduleId, opts.config, isGen ? (n || 15) * 3 : 0);
+    let pool = opts.review || OK.buildPool(child, opts.moduleId, opts.config, isGen ? (n || 15) * 3 : 0);
     let qs;
     const task = opts.taskId ? OK.state().tasks.find(x => x.id === opts.taskId) : null;
     const taskLists = OK.taskLists(task);
-    if (m.ordered) qs = pool.slice(0, n || pool.length); /* toets op maat: alle vragen, in de volgorde van de delen */
+    if (opts.review) qs = OK.shuffle(pool.slice());
+    else if (m.ordered) qs = pool.slice(0, n || pool.length); /* toets op maat: alle vragen, in de volgorde van de delen */
     else if (opts.mode === "test") qs = isGen ? pool.slice(0, n) : OK.shuffle(pool.slice());
     else if (taskLists) {
       /* opdracht op een lijst: eerst wat het kind nog niet kent, aangevuld met een paar gekende ter herhaling */

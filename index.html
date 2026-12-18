@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f6f8">
-<title>Kenik · Oefenen wordt kinderspel</title>
+<title>Kenik · Leren op je eigen tempo</title>
 <link rel="preload" href="assets/nunito.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/app.css?v=2026.12.18-1">
-<link rel="stylesheet" href="css/kenik.css?v=2026.12.18-1">
+<link rel="stylesheet" href="css/app.css?v=2026.12.18-2">
+<link rel="stylesheet" href="css/kenik.css?v=2026.12.18-2">
 </head>
 <body>
 
@@ -35,16 +35,17 @@
     <div class="welcome">
       <div class="intro">
         <div class="intro-copy">
-          <h1>Oefenen wordt<br><span>kinderspel.<svg viewBox="0 0 360 24" preserveAspectRatio="none" aria-hidden="true"><path fill="#ffc63d" d="M3 17Q170 -10 350 13Q369 18 347 20Q169 8 8 24Q-2 24 3 17"/></svg></span></h1>
-          <p>Jij kiest de leerstof. Je kind oefent op eigen tempo, verdient coins en verzamelt vriendjes. En jij ziet wat al lukt.</p>
+          <h1>Jouw leerstof.<br><span>Jouw tempo.<svg viewBox="0 0 360 24" preserveAspectRatio="none" aria-hidden="true"><path fill="#ffc63d" d="M3 17Q170 -10 350 13Q369 18 347 20Q169 8 8 24Q-2 24 3 17"/></svg></span></h1>
+          <p>Van Franse woordjes tot breuken. Zet leerstof klaar, oefen in korte rondes en zie wat al lukt.</p>
           <div class="roles">
             <button id="btn-land-parent" data-panel="parent"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 015-5h4a5 5 0 015 5v2M16 3.5a4 4 0 010 7.3M18 14a5 5 0 014 5v2"/></svg>Ik ben ouder</button>
-            <button id="btn-land-child" data-panel="child"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14q4 5 8 0M9 9v1m6-1v1"/></svg>Ik ben kind</button>
+            <button id="btn-land-child" data-panel="child"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 9l11-6 11 6-11 6zM5 12v5q7 6 14 0v-5M22 10v7"/></svg>Ik ben leerling</button>
           </div>
         </div>
-        <div class="fox" aria-hidden="true">
+        <div class="student" aria-hidden="true">
           <svg class="plane" viewBox="0 0 152 114" fill="none" stroke="#ad9afa" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path stroke-dasharray="6 8" d="M3 107C63 110 86 66 64 66C44 66 61 107 109 52"/><path d="M83 29L146 7L123 61L110 40Z" fill="#e1dcff"/><path d="M110 40L146 7M111 41l-1 16 8-7"/></svg>
-          <img src="assets/kenik-vos.webp" width="1100" height="858" alt="" fetchpriority="high">
+          <svg class="rays" viewBox="0 0 90 84" fill="none" stroke="#ffbf29" stroke-width="8" stroke-linecap="round"><path d="M11 28L21 5M35 44L68 16M50 68L83 62"/></svg>
+          <img src="assets/studeren.webp" width="1100" height="815" alt="" fetchpriority="high">
         </div>
       </div>
     </div>
@@ -113,6 +114,7 @@
 
   <!-- Thuis: eerst wat te doen staat, dan het spaardoel, dan vrij oefenen -->
   <section class="stack hidden" id="s-home">
+    <div id="study-header"></div>
     <div class="hero-task" id="todo-hero"></div>
     <div class="card stack hidden" id="todo-card">
       <h3 id="todo-title">Ook nog te doen</h3>
@@ -172,6 +174,7 @@
       <div id="result-list" class="list"></div>
     </div>
     <div class="card stack hidden" id="result-goal"></div>
+    <button class="btn hidden" id="repeat-misses" type="button"></button>
     <button class="btn big wide" id="btn-result-next" type="button">Klaar</button>
     <div class="row" style="justify-content:center"><button class="linklike" id="btn-again" type="button">Nog een beurt</button></div>
   </section>
@@ -196,7 +199,7 @@
 
   <!-- Nieuwe leerstof: stap voor stap, één vraag per scherm -->
   <section class="stack hidden" id="s-wizard">
-    <div class="wz-top"><button class="linklike quiet" id="wz-back" type="button">← Terug</button><span class="muted small" id="wz-step"></span><button class="iconbtn" id="wz-close" type="button" aria-label="Sluiten" title="Sluiten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 l12 12 M18 6 l-12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+    <div class="wz-top"><button class="linklike quiet" id="wz-back" type="button">Terug</button><span class="muted small" id="wz-step"></span><button class="iconbtn" id="wz-close" type="button" aria-label="Sluiten" title="Sluiten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 l12 12 M18 6 l-12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
     <div class="wz-bar" id="wz-bar"><i></i><i></i><i></i><i></i></div>
     <div class="stack wz-body" id="wz-body"></div>
   </section>
@@ -206,6 +209,7 @@
     <div class="tabs main" id="ptabs">
       <button class="tab active" data-main="home" type="button">Overzicht</button>
       <button class="tab" data-main="stof" type="button">Leerstof</button>
+      <button class="tab" data-main="plan" type="button">Planning</button>
       <button class="tab" data-main="results" type="button">Resultaten</button>
       <button class="tab" data-main="meer" type="button">Meer</button>
       <span class="grow"></span>
@@ -213,6 +217,7 @@
     </div>
     <div class="tabs sub hidden" id="psub"></div>
     <div class="stack ptab" id="ptab-home"></div>
+    <div class="stack ptab hidden" id="ptab-plan"></div>
     <div class="card stack ptab hidden" id="ptab-kids"></div>
     <div class="stack ptab hidden" id="ptab-admin"></div>
     <div class="card stack ptab hidden" id="ptab-tasks"></div>
@@ -235,32 +240,33 @@
 </div>
 <div class="confetti" id="confetti"></div>
 
-<script src="js/state.js?v=2026.12.18-1"></script>
-<script src="js/themes.js?v=2026.12.18-1"></script>
-<script src="js/i18n.js?v=2026.12.18-1"></script>
+<script src="js/state.js?v=2026.12.18-2"></script>
+<script src="js/themes.js?v=2026.12.18-2"></script>
+<script src="js/i18n.js?v=2026.12.18-2"></script>
 <!-- echte backend: alleen actief op de eigen site, als config.js bestaat (zie README-deploy.md) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=2026.12.18-1"></script>
-<script src="js/backend-supabase.js?v=2026.12.18-1"></script>
-<script src="js/auth.js?v=2026.12.18-1"></script>
+<script src="config.js?v=2026.12.18-2"></script>
+<script src="js/backend-supabase.js?v=2026.12.18-2"></script>
+<script src="js/auth.js?v=2026.12.18-2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="js/engine.js?v=2026.12.18-1"></script>
-<script src="js/content/lists.js?v=2026.12.18-1"></script>
-<script src="js/content/toets.js?v=2026.12.18-1"></script>
-<script src="js/content/frans.js?v=2026.12.18-1"></script>
-<script src="js/content/engels.js?v=2026.12.18-1"></script>
-<script src="js/content/rekenen.js?v=2026.12.18-1"></script>
-<script src="js/content/kaart.js?v=2026.12.18-1"></script>
-<script src="js/content/meetkunde.js?v=2026.12.18-1"></script>
-<script src="js/content/ordenen.js?v=2026.12.18-1"></script>
-<script src="js/content/taal.js?v=2026.12.18-1"></script>
-<script src="js/ai.js?v=2026.12.18-1"></script>
-<script src="js/parent.js?v=2026.12.18-1"></script>
-<script src="js/admin.js?v=2026.12.18-1"></script>
-<script src="js/welcome.js?v=2026.12.18-1"></script>
-<script src="js/ui.js?v=2026.12.18-1"></script>
+<script src="js/engine.js?v=2026.12.18-2"></script>
+<script src="js/content/lists.js?v=2026.12.18-2"></script>
+<script src="js/content/toets.js?v=2026.12.18-2"></script>
+<script src="js/content/frans.js?v=2026.12.18-2"></script>
+<script src="js/content/engels.js?v=2026.12.18-2"></script>
+<script src="js/content/rekenen.js?v=2026.12.18-2"></script>
+<script src="js/content/kaart.js?v=2026.12.18-2"></script>
+<script src="js/content/meetkunde.js?v=2026.12.18-2"></script>
+<script src="js/content/ordenen.js?v=2026.12.18-2"></script>
+<script src="js/content/taal.js?v=2026.12.18-2"></script>
+<script src="js/ai.js?v=2026.12.18-2"></script>
+<script src="js/study.js?v=2026.12.18-2"></script>
+<script src="js/parent.js?v=2026.12.18-2"></script>
+<script src="js/admin.js?v=2026.12.18-2"></script>
+<script src="js/welcome.js?v=2026.12.18-2"></script>
+<script src="js/ui.js?v=2026.12.18-2"></script>
 <!-- versie: bij elke publicatie verhogen, zo zie je op elk toestel welke versie er draait -->
-<div class="version" title="Versie van de site">v2026.12.18-1</div>
+<div class="version" title="Versie van de site">v2026.12.18-2</div>
 
 </body>
 </html>

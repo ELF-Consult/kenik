@@ -8,7 +8,10 @@ window.OK = window.OK || {};
   const KEY = "kenik_v1";
   /* echte UUID's: de database (children.id, reward_requests.id) verwacht dat formaat */
   OK.uid = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); }));
-  OK.today = () => new Date().toISOString().slice(0, 10);
+  function dayKey(date) {
+    return [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-");
+  }
+  OK.today = () => dayKey(new Date());
   OK.nowISO = () => new Date().toISOString();
   OK.fmtDate = d => new Date(d).toLocaleDateString("nl-BE", { day: "numeric", month: "short" });
 
@@ -113,7 +116,10 @@ window.OK = window.OK || {};
     if (S.log.length > 2000) S.log.length = 2000;
     OK.save();
   };
-  OK.todayCount = childId => S.log.filter(l => l.child === childId && l.what === "ex" && l.d.slice(0, 10) === OK.today()).length;
+  OK.todayCount = childId => {
+    const today = OK.today();
+    return S.log.filter(l => l.child === childId && l.what === "ex" && dayKey(new Date(l.d)) === today).length;
+  };
   OK.weekPoints = childId => { const since = Date.now() - 7 * 864e5; return S.log.filter(l => l.child === childId && l.n > 0 && new Date(l.d) > since).reduce((a, l) => a + l.n, 0); };
 
   /* Statistieken per oefenitem */

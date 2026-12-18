@@ -41,11 +41,11 @@ body[data-screen="s-landing"]{padding:0;background:#fff;--page:min(1160px,88%)}
 .roles{display:flex;gap:18px}
 .roles button{background:var(--blue);color:white;box-shadow:0 5px 0 var(--blue-d),0 9px 16px #6749d721;border-radius:18px;font-size:19px;min-height:60px;padding:0 30px}
 #btn-land-child{background:#ffcf44;color:#28203c;box-shadow:0 5px 0 #e7a923,0 9px 16px #dfa01220}
-.fox{width:50%;position:relative;margin-right:-1%}
-.fox img{width:100%;height:auto;position:relative;display:block}
-.fox:before,.fox:after{content:"";position:absolute}
-.fox:before{inset:9% 5% 7% 10%;background:#e8e4ff;border-radius:49% 51% 47% 53%/63% 55% 45% 37%;transform:rotate(-13deg)}
-.fox:after{bottom:0;left:5%;right:5%;height:9%;background:radial-gradient(ellipse,#44359630,transparent 70%)}
+.student{width:50%;position:relative;margin-right:-1%}
+.student img{width:100%;height:auto;position:relative;display:block}
+.student:before,.student:after{content:"";position:absolute}
+.student:before{inset:9% 5% 7% 10%;background:#e8e4ff;border-radius:49% 51% 47% 53%/63% 55% 45% 37%;transform:rotate(-13deg)}
+.student:after{bottom:0;left:5%;right:5%;height:9%;background:radial-gradient(ellipse,#44359630,transparent 70%)}
 .plane{position:absolute;left:-9%;width:24%;top:6%;transform:rotate(3deg)}
 #vakken{width:var(--page);margin:0 auto;text-align:center;padding:40px 0 50px}
 #vakken h2{font-size:clamp(28px,2.6vw,36px);letter-spacing:-1.2px;font-weight:950}
@@ -99,7 +99,7 @@ body:has(dialog[open]){overflow:hidden}
   .intro p{font-size:16px;max-width:390px;margin:22px auto 20px;line-height:1.45}
   .roles{justify-content:center}
   .roles button{font-size:clamp(14px,4.2vw,17px);padding:0 4px;gap:7px;min-height:50px;border-radius:15px;width:46%;max-width:180px}
-  .fox{width:min(85%,350px);margin:28px 0 18px}
+  .student{width:min(85%,350px);margin:28px 0 18px}
   .plane{left:-7%}
   #vakken{padding:26px 0}
   .subjects{margin-top:17px;gap:14px 8px}
@@ -139,7 +139,7 @@ body:not([data-screen="s-landing"]) .topbar{min-height:56px}
 .kidhead .kidname strong{font-size:21px}
 .kidstatus .btn.ghost{color:var(--link);background:var(--card2)}
 .kidstatus .row{gap:8px}
-.hero-task.empty{background:#eee9ff url(../assets/kenik-vos.webp) right 18px center/auto 84% no-repeat;padding:32px 210px 32px 28px;min-height:149px;justify-content:center;gap:6px}
+.hero-task.empty{background:#eee9ff;padding:32px 210px 32px 28px;min-height:149px;justify-content:center;gap:6px}
 body[data-mode="kind"] .modtile{padding:0;transition:transform .18s}
 .modbtns{grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:16px}
 .modtile .modbtn strong{font-size:18px}
@@ -188,3 +188,123 @@ body[data-mode="kind"] .hero-task .btn.start{font-weight:950;min-height:60px;box
   .signin svg{display:none}
   #nav-toggle{padding-left:12px}
 }
+
+/* Startpagina en leeromgeving */
+body:not([data-young="1"]){--r:18px;--blue:#6042dc;--blue-d:#4328ad;--fg:#1e2040;--blue-bg:#eeeaff;--line:#e6e5f0}
+body:not([data-young="1"]) :is(h1,h2,h3){font-weight:840}
+body:not([data-young="1"]) .intro h1{font-weight:900;letter-spacing:-.055em;font-size:clamp(44px,5.55vw,78px)}
+.welcome{background:linear-gradient(112deg,#f8f8ff 12%,#f0eeff 62%,#eeebff)}
+.intro p{font-weight:570;max-width:455px}
+.intro .roles button{border-radius:15px;font-weight:800;min-height:57px;box-shadow:0 3px 0 var(--blue-d)}
+.intro #btn-land-child{box-shadow:0 3px 0 #e7ae21}
+.student{align-self:flex-end;margin-bottom:0}
+.student:before{inset:8% 2% -34% 4%;background:#dbd4ff;border-radius:49% 52% 0 0/47% 50% 0 0;transform:rotate(-8deg)}
+.student:after{display:none}
+.student img{display:block;width:103%;margin-left:-1%;margin-bottom:-1.5%}
+.plane{left:-6%;top:4%;width:23%}
+.rays{position:absolute;width:13%;right:6%;top:11%;transform:rotate(8deg)}
+#vakken h2{font-weight:850;font-size:32px}
+.subjects button{box-shadow:none;font-weight:800;border-radius:18px}
+.subjects img{height:74px}
+#ptabs{box-shadow:0 3px 14px #19114304}
+#ptabs .tab{font-weight:750}
+#ptabs .tab.active{background:var(--blue-bg);color:var(--link)}
+#ptab-home>.q-head{margin:12px 0}
+#ptab-home .q-head>.linklike{font-size:15px;text-decoration:none}
+.quick-actions,.kid-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.action-tile{background:white;border:1px solid var(--line);border-radius:18px;text-align:left;display:flex;align-items:center;gap:14px;padding:22px;color:var(--fg)}
+.action-tile:hover{transform:translateY(-2px);border-color:#a695f0}
+.action-tile svg{width:46px;height:46px;padding:10px;border-radius:14px;background:#eeeaff;color:var(--blue);flex:none}
+.action-tile:first-child{background:var(--blue);color:white}
+.action-tile:first-child svg{background:#ffffff24;color:white}
+.action-tile strong{font-size:18px;letter-spacing:-.5px;font-weight:820}
+.action-tile small{display:block;font-weight:560;font-size:14px}
+.kid-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));align-items:start;margin-top:8px}
+.kid-grid .kidstatus{gap:18px}
+.kidstatus .kidhead{flex-wrap:wrap}
+.kidstatus .btn.ghost{padding:10px 12px;font-size:14px;min-height:40px}
+.week-panel{display:grid;gap:14px}
+.week-panel h3{font-size:16px}
+.week-stats{display:grid;grid-template-columns:repeat(3,1fr);padding:16px 0;background:#f6f5fd;border-radius:15px}
+.week-stats div{text-align:center;display:grid;align-content:start;padding:0 4px;gap:2px}
+.week-stats div+div{border-left:1px solid #e3dff1}
+.week-stats strong{font-size:24px;color:var(--fg);font-weight:840;line-height:1.2}
+.week-stats span{color:var(--fg2);font-size:14px}
+.subject-score{display:grid;grid-template-columns:minmax(110px,2fr) 3fr auto;align-items:center;gap:20px}
+progress{background:#e8e6f4;border:none;width:100%;height:9px;overflow:hidden;border-radius:10px;accent-color:var(--blue)}
+progress::-webkit-progress-bar{background:#e8e6f4}
+progress::-webkit-progress-value{background:var(--blue);border-radius:10px}
+progress::-moz-progress-bar{background:var(--blue);border-radius:10px}
+.focus-idea{background:var(--blue-bg);padding:20px;display:grid;gap:10px;justify-items:start;border-radius:16px;margin:6px 0}
+.focus-idea strong{font-size:18px}
+.agenda-row{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.agenda-row>.stack{gap:3px}
+.day-label{color:var(--link);font-size:15px;font-weight:800}
+.day-label:first-letter{text-transform:uppercase}
+.study-plan summary{cursor:pointer;min-height:32px;font-weight:800}
+.study-plan ul{padding-left:22px;line-height:1.8;margin:4px 0}
+#study-header{display:flex;gap:22px;justify-content:space-between;align-items:center;margin-bottom:6px}
+.study-greeting{position:relative;display:grid;gap:7px;min-width:0;flex:1}
+.study-greeting h1{font-size:clamp(27px,3vw,35px);letter-spacing:-1px;overflow-wrap:anywhere}
+.study-greeting progress{max-width:285px}
+[data-young="1"] .study-greeting{padding:22px 176px 22px 24px;border-radius:22px;background:#ece8ff}
+.study-greeting img{position:absolute;right:15px;top:50%;transform:translateY(-50%);object-fit:contain}
+.activity{padding:12px 20px 14px;border:1px solid var(--line);background:#fff;border-radius:16px;font-size:14px}
+.week-days{display:flex;align-items:flex-end;gap:16px;font-size:13px;color:var(--fg2)}
+.week-days div{display:grid;justify-items:center;gap:3px;min-width:21px}
+.week-days i{width:21px;background:#c0b3fa;border-radius:5px}
+.week-days div:last-child i{background:var(--blue)}
+#todo-hero.empty{min-height:0;padding:16px 22px;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:800}
+body[data-mode="kind"][data-young="0"] :is(.btn,.modtile,.player,.choice){border-radius:14px;box-shadow:none;border-width:1px;font-weight:750}
+[data-young="0"] #todo-hero:not(.empty){display:grid;grid-template-columns:1fr minmax(150px,23%);gap:8px 18px;align-items:center;background:linear-gradient(115deg,#492bbd,#6e52ed)}
+[data-young="0"] #todo-hero>:not(.start,.hero-bonus){grid-column:1;overflow-wrap:anywhere}
+[data-young="0"] #todo-hero .start{grid-area:1/2/4/3;min-height:52px;font-size:20px}
+[data-young="0"] #todo-hero .hero-bonus{grid-area:4/2;flex-wrap:wrap}
+[data-young="0"] #todo-hero h1{font-size:26px}
+[data-young="0"] #todo-hero .study-plan{grid-column:1/-1}
+[data-young="0"] .modbtn img{width:36px;height:36px;margin-bottom:6px}
+[data-young="0"] .modtile .modbtn{gap:4px}
+[data-young="0"] #s-result .stat b{font-weight:800}
+@media(max-width:790px){
+  body:not([data-young="1"]) .intro h1{font-size:clamp(37px,11.3vw,56px)}
+  .intro .roles button{min-height:48px}
+  .student{margin:32px auto 0;width:min(93%,385px)}
+  .plane{left:-2%;top:0}
+  .rays{right:1%}
+  .subjects img{height:57px}
+  #vakken h2{font-size:26px}
+  #ptabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+  #ptabs .grow{display:none}
+  #ptabs .kidswitch{margin:0;width:100%;justify-content:center;min-height:44px;padding:4px}
+  #ptabs .kidswitch svg,#kidswitch-avs{display:none}
+  #ptabs .kidswitch-label,#ptabs .tab{font-size:14px;padding:3px}
+}
+@media(max-width:600px){
+  #study-header{display:grid;grid-template-columns:minmax(0,1fr);gap:15px}
+  .activity{display:flex;align-items:center;gap:12px;padding:9px 12px}
+  .week-days{gap:5px;flex:1;justify-content:space-between}
+  .week-days div{min-width:15px}
+  .week-days i{width:15px}
+  .study-greeting progress{max-width:none}
+  [data-young="1"] .study-greeting{padding:18px 108px 18px 15px}
+  .study-greeting img{right:8px;width:94px}
+  [data-young="0"] #todo-hero:not(.empty){display:flex;align-items:stretch}
+  .action-tile{padding:12px 16px}
+  .quick-actions{gap:9px}
+  .subject-score{grid-template-columns:1fr auto;gap:6px}
+  .subject-score progress{grid-row:2;grid-column:1/-1}
+  .week-stats span{font-size:13px;overflow-wrap:anywhere}
+  .week-stats strong{font-size:21px}
+  #ptab-home>.q-head>span{display:none}
+  .week-days b{font-size:12px}
+  .kidstatus .row>.btn{padding:9px 6px}
+}
+
+
+.study-plan summary:after{content:" +";padding-left:6px}
+.study-plan[open] summary:after{content:" −"}
+#ptabs .kidswitch>svg{display:none}
+#ptab-home .kid-grid{align-items:stretch}
+.kid-grid .kidstatus>.row{margin-top:auto}
+#study-header .activity{min-width:0}
+@media(max-width:365px){#study-header .activity{display:block}.week-days{margin-top:5px}}

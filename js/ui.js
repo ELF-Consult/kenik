@@ -103,7 +103,7 @@
   }
   /* tijdens het oefenen: rij van 10 die volloopt; bij 10 komt er een vriendje bij */
   function renderPlayGrow(c, pulse) {
-    const box = $("play-grow"); if (!box) return; if (!sess) { box.classList.add("hidden"); return; }
+    const box = $("play-grow"); if (!box) return; if (!sess || c.grade > 2) { box.classList.add("hidden"); return; }
     c.garden = c.garden || { flowers: 0, collected: [] }; const v = OK.variantOf(c); const n = c.garden.flowers % 10;
     box.classList.remove("hidden");
     box.innerHTML = `<div class="pg-row">${Array.from({ length: 10 }, (_, i) => `<div class="pg${i < n ? "" : " seed"}${pulse && i === n - 1 ? " pop" : ""}">${v.grow(OK.growColor(i))}</div>`).join("")}</div><span class="pg-text">${n === 0 && c.garden.flowers ? `10 ${v.items} vol: ${v.friend} erbij!` : `nog ${10 - n} ${10 - n === 1 ? v.item : v.items} voor je volgende vriendje`}</span>`;
@@ -131,7 +131,10 @@
     const c = OK.child(); if (!c) { renderWho(); return; }
     if (OK.syncVerbsFromLists) OK.syncVerbsFromLists(c);
     const tasks = openTasks(c);
-    renderHero(c, tasks[0]); renderTodo(c, tasks.slice(1)); renderProef(c); renderGarden(c);
+    renderHero(c, tasks[0]); renderTodo(c, tasks.slice(1)); renderProef(c);
+    OK.studyHeader(c, tasks, moduleId => startSession({moduleId, config:c.modules[moduleId], mode:"practice", count:5}));
+    if (c.grade <= 2) renderGarden(c);
+    else { $("garden").replaceChildren(); $("garden").classList.add("hidden"); }
     const goal = renderGoal($("goal-card"), c); $("btn-shop").classList.toggle("hidden", goal);
     const pb = $("practice-btns"); pb.innerHTML = "";
     const mods = enabledModules(c).sort((a, b) => (a.order || 50) - (b.order || 50));
@@ -155,7 +158,7 @@
       practice.open = !tasks.length;
       practice.dataset.tasks = String(!!tasks.length);
     }
-    $("s-home").insertBefore(practice, $(tasks.length ? "btn-shop" : "garden"));
+    $("s-home").insertBefore(practice, $(tasks.length && c.grade <= 2 ? "btn-shop" : "garden"));
     $("practice-title").textContent = tasks.length ? "Iets anders oefenen" : "Kies wat je oefent";
     OK.show("s-home");
   }
@@ -164,10 +167,10 @@
   /* bovenaan: de eerste opdracht, met één grote knop */
   function renderHero(c, t) {
     const box = $("todo-hero"); box.innerHTML = "";
-    if (!t) { box.className = "hero-task empty"; box.appendChild(h("h1", null, `Dag ${c.name}`)); box.appendChild(h("p", null, recentDone(c).length ? "Geen nieuwe opdracht. Kies zelf wat je oefent, of waag je aan de proeftoets." : "Kies een oefening en verdien coins voor je volgende beloning.")); return; }
+    if (!t) { box.className = "hero-task empty"; return; }
     box.className = "hero-task";
     const p = OK.taskProgress(t, c.id), m = OK.modules[t.module];
-    if (m) {
+    if (m && c.grade <= 2) {
       const art = new Image(86, 82);
       art.src = "assets/vak-" + OK.subjectIcon(m) + ".webp"; art.alt = "";
       box.appendChild(art);
@@ -179,7 +182,7 @@
       box.appendChild(h("p", null, p.known ? `Je kent er al ${p.known} van de ${p.total}` : `${p.total} om te leren`));
     } else box.appendChild(h("p", null, (m.describe ? m.describe(t.config || {}, { child: c }) + " · " : "") + (t.mode === "test" ? "toets" : t.count + " vragen")));
     const b = h("button", "btn big start", OK.t("start")); b.type = "button"; b.addEventListener("click", () => startTask(t)); box.appendChild(b);
-    if (t.bonus) { const bo = h("span", "hero-bonus"); bo.innerHTML = `${p ? "Alles gekend" : "Afwerken"} levert <span class="coin"></span><strong>${t.bonus} extra</strong>`; box.appendChild(bo); }
+    if (t.bonus) { const bo = h("span", "hero-bonus"); bo.innerHTML = `Bonus <span class="coin"></span><strong>+${t.bonus}</strong>`; box.appendChild(bo); }
   }
   /* de andere opdrachten, kleiner */
   function renderTodo(c, rest) {
@@ -523,16 +526,26 @@
     if (r.wrong.length) list.appendChild(h("p", "muted small", "Nog eens bekijken:"));
     r.wrong.forEach(x => { const d = h("div", "item"); const q = x.q; const left = h("span"); left.appendChild(h("span", null, (q.prompt.main || q.prompt.meta || "").replace(/<[^>]+>/g, ""))); left.appendChild(h("span", "muted small", x.ok ? "  (pas de tweede keer juist)" : x.given ? `  (jij zei ${x.given})` : "  (overgeslagen)")); if (x.note) left.appendChild(h("span", "muted small note", x.note)); d.appendChild(left); d.appendChild(h("strong", null, OK.display(q))); list.appendChild(d); });
     renderGoal($("result-goal"), c);
-    setTimeout(() => celebrateIfNeeded(c), 400);
+    if (c.grade <= 2) setTimeout(() => {
+      if (OK.child()?.id === c.id && document.body.dataset.screen === "s-result") celebrateIfNeeded(c);
+    }, 400);
+    const review = $("repeat-misses");
+    review.classList.toggle("hidden", !r.wrong.length);
+    review.textContent = r.wrong.length === 1 ? "Oefen de moeilijke vraag opnieuw" : "Herhaal de " + r.wrong.length + " moeilijke vragen";
+    const original = lastOpts;
+    review.onclick = () => startSession({
+      moduleId: original.moduleId, config: original.config, mode: "practice",
+      review: r.wrong.map(item => item.q)
+    });
     /* grote knop: de volgende opdracht als er nog een klaarstaat, anders terug naar het startscherm */
     const nxt = openTasks(c).find(t => t.id !== (lastOpts && lastOpts.taskId)); const nb = $("btn-result-next"); nb.textContent = nxt ? "Volgende: " + OK.taskTitle(nxt) : "Klaar"; nb.onclick = () => nxt ? startTask(nxt) : renderHome();
-    $("btn-again").textContent = p && !r.taskDone ? `Nog een beurt (nog ${p.total - p.known} te gaan)` : "Nog een beurt";
+    $("btn-again").textContent = lastOpts.review ? "Herhaal deze reeks" : p && !r.taskDone ? `Nog een beurt (nog ${p.total - p.known} te gaan)` : "Nog een beurt";
     OK.show("s-result");
-    if (r.taskDone || (mode !== "test" && r.n >= 5 && r.pct === 100)) confetti();
+    if (c.grade <= 2 && (r.taskDone || (mode !== "test" && r.n >= 5 && r.pct === 100))) confetti();
   }
   $("btn-again").addEventListener("click", () => { if (lastOpts) { const o = Object.assign({}, lastOpts); if (o.taskId) { const t = S().tasks.find(x => x.id === o.taskId); if (!t || t.status !== "open") delete o.taskId; } startSession(o); } });
 
-  $("btn-overlay-ok").addEventListener("click", () => { $("overlay").classList.add("hidden"); if (OK.child() && !$("s-home").classList.contains("hidden")) renderGarden(OK.child()); });
+  $("btn-overlay-ok").addEventListener("click", () => { $("overlay").classList.add("hidden"); if (OK.child()?.grade <= 2 && !$("s-home").classList.contains("hidden")) renderGarden(OK.child()); });
   function confetti() { const c = $("confetti"); c.innerHTML = ""; const cols = ["#ffb830", "#2f5be0", "#1a7d52", "#b35c00", "#6a43c4", "#f3b61f"]; for (let i = 0; i < 60; i++) { const s = document.createElement("i"); s.style.left = Math.random() * 100 + "%"; s.style.background = cols[i % 6]; s.style.animationDelay = Math.random() * .8 + "s"; s.style.animationDuration = 1.8 + Math.random() * 1.4 + "s"; c.appendChild(s); } setTimeout(() => { c.innerHTML = ""; }, 3500); }
 
   /* ---------- winkel ---------- */

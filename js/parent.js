@@ -10,7 +10,7 @@
   const GRADES = { get list() { return OK.GRADE_IDS.map(g => [g, OK.gradeName(g)]); }, map(fn) { return this.list.map(fn); }, slice(a, b) { return this.list.slice(a, b); } };
   const armed = (btn, fn) => btn.addEventListener("click", () => { if (btn.dataset.armed) { fn(); } else { btn.dataset.armed = "1"; btn.dataset.label = btn.textContent; btn.textContent = "Zeker? Klik nog eens."; btn.classList.add("armed"); setTimeout(() => { delete btn.dataset.armed; btn.textContent = btn.dataset.label; btn.classList.remove("armed"); }, 3500); } });
 
-  const MAIN = { home: ["home"], stof: ["tasks", "lists", "verbs"], results: ["results"], meer: ["kids", "rewards", "family", "settings"] };
+  const MAIN = { home: ["home"], plan: ["plan"], stof: ["tasks", "lists", "verbs"], results: ["results"], meer: ["kids", "rewards", "family", "settings"] };
   const SUBLABEL = { lists: "Uit het handboek", tasks: "Opdrachten", verbs: "Werkwoorden", kids: "Kinderen", rewards: "Winkel", results: "Resultaten", family: "Gezin en toestellen", settings: "Instellingen" };
   function showTab(tab) {
     document.querySelectorAll(".ptab").forEach(x => x.classList.toggle("hidden", x.id !== "ptab-" + tab));
@@ -37,7 +37,7 @@
   };
   $("btn-admin").addEventListener("click", () => { OK.show("s-parent"); document.querySelectorAll("#ptabs .tab").forEach(x => x.classList.remove("active")); $("psub").classList.add("hidden"); showTab("admin"); });
   document.querySelectorAll("#ptabs .tab").forEach(t => t.addEventListener("click", () => showMain(t.dataset.main)));
-  const TABS = { home: renderOverview, kids: renderKids, tasks: renderTasks, lists: renderLists, verbs: renderVerbs, rewards: renderRewards, results: renderResults, family: renderFamily, settings: renderSettings, admin: () => OK.renderAdmin && OK.renderAdmin($("ptab-admin")) };
+  const TABS = { home: renderOverview, plan: () => OK.renderAgenda($("ptab-plan"), () => OK.openWizard(null,{task:true})), kids: renderKids, tasks: renderTasks, lists: renderLists, verbs: renderVerbs, rewards: renderRewards, results: renderResults, family: renderFamily, settings: renderSettings, admin: () => OK.renderAdmin && OK.renderAdmin($("ptab-admin")) };
 
   /* ---------- overzicht: kennen ze het? ---------- */
   const tasksOf = (c, status) => S().tasks.filter(t => t.status === status && (t.child === c.id || t.child === "all" || t.doneBy === c.id) && OK.modules[t.module]);
@@ -48,6 +48,16 @@
       const b = el("button", "btn big", "Begin"); b.type = "button"; b.addEventListener("click", () => OK.openWizard()); w.appendChild(b); root.appendChild(w); return;
     }
     root.appendChild(el("div", "q-head", `<h2>Mijn gezin</h2><span class="muted small">${new Date().toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" })}</span>`));
+    const quick = el("div", "quick-actions");
+    const action = (label, caption, path, opts) => {
+      const tile = el("button", "action-tile", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg><span><strong>' + label + '</strong><small>' + caption + '</small></span>');
+      tile.onclick = () => OK.openWizard(null, opts);
+      quick.appendChild(tile);
+    };
+    action("Oefening kiezen", "Per vak en leerjaar", '<path d="M2 5q5-2 10 1 5-3 10-1v15q-5-2-10 1-5-3-10-1zM12 6v15"/>', { task: true });
+    if (!document.body.hasAttribute("data-preview")) action("Leerstof scannen", "Uit een boek of schrift", '<path d="M2 8q0-2 2-2h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2z"/><circle cx="12" cy="13" r="4"/>', {});
+    action("Lijst toevoegen", "Typ of plak woorden", '<path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/>', { entry: "type" });
+    root.appendChild(quick);
     const reqs = S().requests.filter(q => q.status === "open");
     if (reqs.length) {
       const box = el("div", "card stack"); box.appendChild(el("h3", null, "Aangevraagd in de winkel"));
@@ -59,13 +69,13 @@
       });
       root.appendChild(box);
     }
-    kids.forEach(c => root.appendChild(kidStatus(c)));
-    const add = el("button", "btn big", `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg> Opdracht klaarzetten`); add.type = "button"; 
-    add.addEventListener("click", () => OK.openWizard(null, { task: true })); const head = root.querySelector(".q-head");
-    head.appendChild(add);
+    const grid = el("div", "kid-grid");
+    kids.forEach(c => grid.appendChild(kidStatus(c)));
+    root.appendChild(grid);
+    const head = root.querySelector(".q-head");
     const newKid = el("button", "linklike", "Kind toevoegen");
     newKid.onclick = OK.openWizardNewKid;
-    root.appendChild(newKid);
+    head.appendChild(newKid);
   }
   function kidStatus(c) {
     const card = el("div", "card stack kidstatus");
@@ -76,6 +86,7 @@
     if (open.length) { const p = OK.taskProgress(open[0], c.id); chip = p ? (p.known >= p.total ? `<span class="tag good">Kent het</span>` : `<span class="tag warn">Nog ${p.total - p.known} te gaan</span>`) : `<span class="tag warn">Nog te doen</span>`; }
     else if (done.length) chip = `<span class="tag good">${OK.taskLists(done[0]) ? "Kent het" : "Afgewerkt"}</span>`;
     card.appendChild(el("div", "kidhead", `${OK.avatarHTML(c, 40)}<span class="kidname"><strong>${esc(c.name)}</strong><span class="muted small">${esc(OK.gradeName(c.grade))}</span></span>${chip}`));
+    card.appendChild(OK.weekPanel(c, true));
     open.forEach(t => {
       const p = OK.taskProgress(t, c.id); const row = el("div", "stack taskrow");
       row.appendChild(el("div", "q-head", `<strong>${esc(OK.taskTitle(t))}</strong><span class="muted small">${esc((OK.dueText(t) || "geen datum").toLowerCase())}</span>`));
@@ -100,7 +111,14 @@
       code.textContent = closed ? "Kindcode tonen" : "Kindcode verbergen";
       code.setAttribute("aria-expanded", String(!closed));
     };
-    actions.append(start, code);
+    const results = el("button", "btn ghost", "Resultaten");
+    results.onclick = () => {
+      showMain("results");
+      const sel = $("ptab-results").querySelector("select");
+      sel.value = c.id; sel.dispatchEvent(new Event("change"));
+      window.scrollTo(0,0);
+    };
+    actions.append(results, start, code);
     card.append(actions, panel);
     return card;
   }
@@ -110,8 +128,8 @@
   /* code + QR om een kind op een ander toestel aan te melden, en de lijst van toestellen */
   function devicePanel(c) {
     const wrap = el("div", "stack"); wrap.style.padding = "0 0 8px 0";
-    const info = el("p", "muted small", `Open de app op het andere toestel, kies "Ik ben kind" en scan de QR of typ de code. De code is 15 minuten geldig en werkt één keer; het toestel blijft daarna aangemeld tot jij het hier afmeldt.`);
-    if (OK.backend.mode === "local") info.textContent = "Deze testcode werkt alleen in deze browser. Meld je af en kies ‘Ik ben kind’ om hem binnen 15 minuten te gebruiken.";
+    const info = el("p", "muted small", `Open de app op het andere toestel, kies "Ik ben leerling" en scan de QR of typ de code. De code is 15 minuten geldig en werkt één keer; het toestel blijft daarna aangemeld tot jij het hier afmeldt.`);
+    if (OK.backend.mode === "local") info.textContent = "Deze testcode werkt alleen in deze browser. Meld je af en kies ‘Ik ben leerling’ om hem binnen 15 minuten te gebruiken.";
     wrap.appendChild(info);
     const qr = el("div", "qrbox"); wrap.appendChild(qr);
     const gen = el("button", "btn", "Nieuwe code maken"); gen.type = "button";
@@ -148,7 +166,7 @@
     const msg = el("p", "small"); box.appendChild(msg);
     ib.addEventListener("click", async () => { const e = $("inv-email").value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { msg.textContent = "Dat lijkt geen e-mailadres."; return; } const r = await OK.backend.inviteParent(e); msg.textContent = r.error || r.note || "Uitnodiging verstuurd."; if (!r.error) renderFamily(); });
     box.appendChild(el("h3", null, "Hoe kinderen aanmelden"));
-    box.appendChild(el("div", "stack", `<p class="muted small">Op een gezinstoestel kiezen de kinderen gewoon hun naam. Op een ander toestel (laptop, tablet bij oma, klascomputer) opent het kind de app, kiest "Ik ben kind" en scant de QR of typt de code die je bij het kind vindt onder Kinderen, knop "Ander toestel". Daar zie je ook op welke toestellen elk kind aangemeld is en kan je er een afmelden.</p>`));
+    box.appendChild(el("div", "stack", `<p class="muted small">Op een gezinstoestel kiezen de kinderen gewoon hun naam. Op een ander toestel (laptop, tablet bij oma, klascomputer) opent het kind de app, kiest "Ik ben leerling" en scant de QR of typt de code die je bij het kind vindt onder Kinderen, knop "Ander toestel". Daar zie je ook op welke toestellen elk kind aangemeld is en kan je er een afmelden.</p>`));
   }
   function renderKids() {
     paintKidSwitch();
@@ -533,6 +551,7 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
     function draw() {
       const cid = sel.value, st = OK.statsOf(cid), c = OK.childById(cid); let out = outRoot; out.innerHTML = "";
       const sessions = (S().sessions || []).filter(x => x.child === cid);
+      if (sessions.length) out.appendChild(OK.weekPanel(c, false, module => OK.openWizard(cid, { entry: "gen", module, task: true })));
       if (sessions.length) {
         out.appendChild(el("h3", null, "Oefenbeurten"));
         const sl = el("div", "list");
@@ -612,8 +631,8 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
   OK.wizardNewList = function (childId) { if (wz) wzGo("photo"); else OK.openWizard(childId); };
   OK.openWizard = function (childId, opts) {
     const kids = S().children; opts = opts || {};
-    wz = { child: childId || (kids.length === 1 ? kids[0].id : null), step: null, hist: [], items: [], verbs: [], name: "", subject: "Frans", listId: null, taskId: null, task: !!opts.task, module: null, config: null, toets: false };
-    OK.show("s-wizard"); wzGo(!kids.length ? "kid" : wz.child ? (wz.task ? "what" : "photo") : "who");
+    wz = { child: childId || (kids.length === 1 ? kids[0].id : null), step: null, hist: [], items: [], verbs: [], name: "", subject: "Frans", listId: null, taskId: null, task: !!opts.task, entry: opts.entry, module: opts.module || null, config: null, toets: false };
+    OK.show("s-wizard"); wzGo(!kids.length ? "kid" : wz.child ? (wz.entry || (wz.task ? "what" : "photo")) : "who");
   };
   function wzGo(step, noHist) {
     if (wz.step === "type" && $("wz-text")) {
@@ -684,7 +703,7 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
     who(body) {
       body.appendChild(wzHead("Voor wie is het?"));
       const grid = el("div", "players");
-      S().children.forEach(c => { const b = el("button", "player", `${OK.avatarHTML(c)}<strong>${esc(c.name)}</strong><span class="muted small">${esc(OK.gradeName(c.grade))}</span>`); b.type = "button"; b.addEventListener("click", () => { wz.child = c.id; wzGo(wz.task ? "what" : "photo"); }); grid.appendChild(b); });
+      S().children.forEach(c => { const b = el("button", "player", `${OK.avatarHTML(c)}<strong>${esc(c.name)}</strong><span class="muted small">${esc(OK.gradeName(c.grade))}</span>`); b.type = "button"; b.addEventListener("click", () => { wz.child = c.id; wzGo(wz.entry || (wz.task ? "what" : "photo")); }); grid.appendChild(b); });
       body.appendChild(grid);
       const nw = el("button", "btn ghost", "Nieuw kind toevoegen"); nw.type = "button"; nw.addEventListener("click", () => wzGo("kid")); body.appendChild(nw);
     },
@@ -702,7 +721,7 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
 
       body.appendChild(next);
       $("wz-name").addEventListener("input", sync); setTimeout(() => { const i = $("wz-name"); if (i) i.focus(); }, 50);
-      next.addEventListener("click", () => { const c = OK.addChild($("wz-name").value.trim(), grade); wz.child = c.id; wz.hist = []; wz.task = true; wz.newChild = true; wzGo("what", true); });
+      next.addEventListener("click", () => { const c = OK.addChild($("wz-name").value.trim(), grade); wz.child = c.id; wz.hist = []; wz.task = true; wz.newChild = true; wzGo(wz.entry || "what", true); });
     },
     /* opdracht klaarzetten: uit het handboek (foto) of een oefening die Kenik al heeft (tafels, klok, ...) */
     what(body) {
