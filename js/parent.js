@@ -49,14 +49,14 @@
     }
     root.appendChild(el("div", "q-head", `<h2>Mijn gezin</h2><span class="muted small">${new Date().toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" })}</span>`));
     const quick = el("div", "quick-actions");
-    const action = (label, caption, path, opts) => {
-      const tile = el("button", "action-tile", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg><span><strong>' + label + '</strong><small>' + caption + '</small></span>');
+    const action = (label, caption, art, opts) => {
+      const tile = el("button", "action-tile", '<img width="66" height="57" alt="" src="assets/' + art + '.webp"><span><strong>' + label + '</strong><small>' + caption + '</small></span>');
       tile.onclick = () => OK.openWizard(null, opts);
       quick.appendChild(tile);
     };
-    action("Oefening kiezen", "Per vak en leerjaar", '<path d="M2 5q5-2 10 1 5-3 10-1v15q-5-2-10 1-5-3-10-1zM12 6v15"/>', { task: true });
-    if (!document.body.hasAttribute("data-preview")) action("Leerstof scannen", "Uit een boek of schrift", '<path d="M2 8q0-2 2-2h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2z"/><circle cx="12" cy="13" r="4"/>', {});
-    action("Lijst toevoegen", "Typ of plak woorden", '<path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/>', { entry: "type" });
+    action("Oefening kiezen", "Per vak en leerjaar", "oefenen", { task: true });
+    if (!document.body.hasAttribute("data-preview")) action("Leerstof scannen", "Uit een boek of schrift", "scan", {});
+    action("Lijst toevoegen", "Typ of plak woorden", "lijst", { entry: "type" });
     root.appendChild(quick);
     const reqs = S().requests.filter(q => q.status === "open");
     if (reqs.length) {
@@ -89,6 +89,7 @@
     card.appendChild(OK.weekPanel(c, true));
     open.forEach(t => {
       const p = OK.taskProgress(t, c.id); const row = el("div", "stack taskrow");
+      OK.tint(row, OK.subjectIcon(OK.modules[t.module],t.config,c));
       row.appendChild(el("div", "q-head", `<strong>${esc(OK.taskTitle(t))}</strong><span class="muted small">${esc((OK.dueText(t) || "geen datum").toLowerCase())}</span>`));
       if (p) {
         row.appendChild(el("div", "bar thin", `<i style="width:${p.total ? p.known / p.total * 100 : 0}%"></i>`));
@@ -743,7 +744,8 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
       Object.entries(groups).forEach(([g, ms]) => {
         const heading = el("h3", "wz-group", esc(g));
         const icon = new Image(42, 40);
-        icon.alt = ""; icon.src = "assets/vak-" + OK.subjectIcon(ms[0]) + ".webp";
+        const subject = OK.subjectIcon(ms[0], c.modules[ms[0].id], c);
+        icon.alt = ""; icon.src = OK.subjectArt(g === "Nederlands" ? 1 : g === "Talen en kennis" ? null : subject);
         heading.prepend(icon);
         body.appendChild(heading);
         const grid = el("div", "wz-mods");

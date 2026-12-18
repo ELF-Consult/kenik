@@ -1,6 +1,38 @@
 /* Overzicht en planning worden telkens uit de opdrachten en oefenbeurten afgeleid. */
 (function (OK) {
   "use strict";
+  // Zelfde vakvolgorde als de zes proefrondes op de startpagina.
+  const subjectNames = ["Rekenen", "Nederlands", "Frans", "Engels", "Wereldoriëntatie", "Spelling"];
+  const names = new Map(subjectNames.map((name, i) => [name, i]));
+  names.set("Wiskunde", 0);
+  for (const name of ["Aardrijkskunde", "Geschiedenis", "Wetenschappen"]) names.set(name, 4);
+  OK.subjectIcon = function (m, cfg, child) {
+    if (!m) return null;
+    if (m.id === "spelling") return 5;
+    if (m.id.startsWith("frans")) return 2;
+    if (m.id.startsWith("engels")) return 3;
+    if (m.id === "lijsten" && child) {
+      const lists = OK.listsFor(child, cfg);
+      const ids = new Set(lists.map(l => names.get(l.subject)));
+      return ids.size === 1 ? [...ids][0] ?? null : null;
+    }
+    if (m.id === "toets") {
+      const lang = OK.toetsById(cfg?.toets)?.lang;
+      return ({nl:1,fr:2,en:3})[lang] ?? null;
+    }
+    return names.get(m.group) ?? null;
+  };
+  OK.subjectArt = id => id == null ? "assets/oefenen.webp" : "assets/schets-" + id + ".webp";
+  OK.tint = (node,id) => {
+    if (id == null) delete node.dataset.subject;
+    else node.dataset.subject = id;
+  };
+  OK.moduleArt = function (id) {
+    const img = new Image(60,50);
+    img.alt = "";
+    img.src = OK.subjectArt(id);
+    return img;
+  };
   const make = (tag, cls, label) => {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -25,9 +57,11 @@
       if (!(ago >= 0 && ago < 7)) continue;
       report.days[6 - ago] += r.n;
       report.n += r.n; report.ok += r.ok; report.rounds++;
-      const part = report.subjects.get(r.module) || { module: r.module, ok: 0, n: 0 };
+      const subject = r.subject ?? OK.subjectIcon(OK.modules[r.module]);
+      const key = r.module + "/" + subject;
+      const part = report.subjects.get(key) || { module: r.module, subject, ok: 0, n: 0 };
       part.n += r.n; part.ok += r.ok;
-      report.subjects.set(r.module, part);
+      report.subjects.set(key, part);
     }
     return report;
   };
@@ -50,11 +84,14 @@
     const subjects = Array.from(data.subjects.values()).sort((a,b) => a.ok/a.n - b.ok/b.n);
     for (const part of subjects) {
       const row = make("div", "subject-score");
-      const title = OK.modules[part.module]?.name || part.module;
+      OK.tint(row,part.subject);
+      const title = part.module === "lijsten" && part.subject != null ? subjectNames[part.subject] + " · Lijsten" : OK.modules[part.module]?.name || part.module;
       const gauge = make("progress");
       gauge.max = part.n; gauge.value = part.ok;
       gauge.setAttribute("aria-label", title + " meteen juist");
-      row.append(make("strong", "", title), gauge, make("span", "", part.ok + " van " + part.n));
+      const heading = make("strong", "subject-name", title);
+      if (part.subject != null) heading.prepend(OK.moduleArt(part.subject));
+      row.append(heading, gauge, make("span", "", part.ok + " van " + part.n));
       panel.appendChild(row);
     }
     const focus = subjects.find(x => x.ok < x.n && c.modules[x.module] && OK.modules[x.module]?.generator && !OK.modules[x.module].hidden && OK.moduleAvailable(OK.modules[x.module]));
@@ -118,6 +155,7 @@
       prev = label;
       for (const c of kids) {
         const row = make("div","card agenda-row");
+        OK.tint(row, OK.subjectIcon(OK.modules[t.module], t.config, c));
         const meta = make("div","stack");
         const p = OK.taskProgress(t,c.id);
         meta.append(make("strong", "", OK.taskTitle(t)), make("span","muted small",
@@ -138,7 +176,7 @@
     const label = make("div","study-greeting");
     label.append(make("span", "day-label", dateLabel(new Date())), make("h1", "", "Dag " + c.name + "!"));
     if (young) {
-      const art = new Image(150,114); art.alt = ""; art.src = "assets/kenik-vos.webp";
+      const art = new Image(132,132); art.alt = ""; art.src = "assets/vos-schets.webp";
       label.appendChild(art);
     }
     if (goal > 0) {

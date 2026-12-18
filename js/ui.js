@@ -145,10 +145,9 @@
       /* klik op de tegel = meteen starten met de instellingen van papa of mama; het kleine knopje erop laat het kind zelf kiezen (enkel als er iets te kiezen valt) */
       const wrap = h("div", "modtile");
       const b = h("button", "modbtn"); b.type = "button"; b.innerHTML = `<strong>${m.name}</strong><span class="muted small">${desc}</span>`;
-      const art = new Image(54, 50);
-      art.alt = "";
-      art.src = "assets/vak-" + OK.subjectIcon(m) + ".webp";
-      b.prepend(art);
+      const subject = OK.subjectIcon(m, c.modules[m.id], c);
+      OK.tint(wrap, subject);
+      b.prepend(OK.moduleArt(subject));
       b.addEventListener("click", () => startNow(m.id, "practice")); wrap.appendChild(b);
       if ((m.schema || []).some(f => f.kid)) { const k = h("button", "modpick", "Zelf kiezen"); k.type = "button"; k.title = "Kies zelf wat je oefent"; k.addEventListener("click", e => { e.stopPropagation(); startSetup(m.id, "practice"); }); wrap.appendChild(k); }
       pb.appendChild(wrap);
@@ -167,12 +166,14 @@
   /* bovenaan: de eerste opdracht, met één grote knop */
   function renderHero(c, t) {
     const box = $("todo-hero"); box.innerHTML = "";
-    if (!t) { box.className = "hero-task empty"; return; }
+    if (!t) { OK.tint(box, null); box.className = "hero-task empty"; return; }
     box.className = "hero-task";
     const p = OK.taskProgress(t, c.id), m = OK.modules[t.module];
-    if (m && c.grade <= 2) {
+    const subject = OK.subjectIcon(m, t.config, c);
+    OK.tint(box, subject);
+    if (m) {
       const art = new Image(86, 82);
-      art.src = "assets/vak-" + OK.subjectIcon(m) + ".webp"; art.alt = "";
+      art.src = OK.subjectArt(subject); art.alt = "";
       box.appendChild(art);
     }
     const due = dueText(t); if (due) box.appendChild(h("span", "hero-due", due));
@@ -193,6 +194,7 @@
       left.appendChild(h("strong", null, OK.taskTitle(t))); left.appendChild(document.createElement("br"));
       left.appendChild(h("span", "muted small", [dueText(t), p ? `${p.known} van ${p.total} gekend` : (t.mode === "test" ? "toets" : t.count + " vragen")].filter(Boolean).join(" · ")));
       const b = h("button", "btn", OK.t("start")); b.type = "button"; b.addEventListener("click", () => startTask(t));
+      OK.tint(d, OK.subjectIcon(OK.modules[t.module], t.config, c));
       d.append(left, b); box.appendChild(d);
     });
   }
@@ -216,6 +218,7 @@
   function startSetup(moduleId, mode) {
     const c = OK.child(), m = OK.modules[moduleId], cfg = c.modules[moduleId] || {};
     setup = { moduleId, mode };
+    OK.tint($("s-setup"), OK.subjectIcon(m, cfg, c));
     $("setup-title").textContent = (mode === "test" ? "Toets: " : "Oefenen: ") + m.name.toLowerCase();
     const box = $("setup-fields"); box.innerHTML = "";
     (m.schema || []).filter(f => f.kid).forEach(f => box.appendChild(OK.fieldEditor(f, cfg[f.key], c, true)));
@@ -354,6 +357,10 @@
     sess = OK.Session(Object.assign({ child: c }, opts));
     if (!sess.qs.length) { OK.toast("Geen vragen gevonden. Kies iets anders.", true); return; }
     $("play-mode").textContent = "Toets"; $("play-mode").classList.toggle("hidden", opts.mode !== "test");
+    const subject = OK.subjectIcon(OK.modules[opts.moduleId], opts.config, c);
+    OK.tint($("s-play"), subject);
+    OK.tint($("s-result"), subject);
+    $("play-art").src = $("result-art").src = OK.subjectArt(subject);
     OK.show("s-play"); showQ();
   }
   function showQ() {

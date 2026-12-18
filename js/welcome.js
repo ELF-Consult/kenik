@@ -24,8 +24,6 @@
     $("btn-land-scan").textContent = "QR-code scannen";
     $("land-scan").classList.add("hidden");
   }
-  OK.subjectIcon = m => m.id === "spelling" ? 5 : m.id.startsWith("frans") ? 2 : m.id.startsWith("engels") ? 3 :
-    m.group === "Rekenen" ? 0 : m.group === "Wereldoriëntatie" ? 4 : 1;
   OK.stopScan = stopScan;
   dialog.onclose = stopScan;
   $("dismiss").onclick = () => dialog.close();
@@ -76,6 +74,7 @@
   document.querySelectorAll("[data-trial]").forEach(tile => tile.onclick = () => {
     const questions = rounds[tile.dataset.trial];
     const box = $("land-trial");
+    box.dataset.subject = tile.dataset.trial;
     let index = 0, score = 0;
     function draw() {
       const done = index === questions.length;

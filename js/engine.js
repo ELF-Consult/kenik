@@ -170,7 +170,7 @@
       if (n) {
         const st = OK.state(); st.sessions = st.sessions || [];
         const parts = s.results.some(r => r.q.part) ? OK.partSummary(s.results) : null;
-        st.sessions.unshift({ id: OK.uid(), child: child.id, module: m.id, mode: s.mode, d: OK.nowISO(), n, ok, pct, points: s.points + bonus, task: !!taskDone, parts,
+        st.sessions.unshift({ id: OK.uid(), child: child.id, module: m.id, subject: OK.subjectIcon(m, opts.config, child), mode: s.mode, d: OK.nowISO(), n, ok, pct, points: s.points + bonus, task: !!taskDone, parts,
           items: s.results.map(r => ({ label: OK.itemLabel(r.q), answer: OK.display(r.q), given: r.given || "", ok: r.ok, tries: r.tries || 0, first: r.first || "", note: r.note || "" })) });
         if (st.sessions.length > 400) st.sessions.length = 400;
       }
