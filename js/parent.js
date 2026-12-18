@@ -10,8 +10,7 @@
   const GRADES = { get list() { return OK.GRADE_IDS.map(g => [g, OK.gradeName(g)]); }, map(fn) { return this.list.map(fn); }, slice(a, b) { return this.list.slice(a, b); } };
   const armed = (btn, fn) => btn.addEventListener("click", () => { if (btn.dataset.armed) { fn(); } else { btn.dataset.armed = "1"; btn.dataset.label = btn.textContent; btn.textContent = "Zeker? Klik nog eens."; btn.classList.add("armed"); setTimeout(() => { delete btn.dataset.armed; btn.textContent = btn.dataset.label; btn.classList.remove("armed"); }, 3500); } });
 
-  /* Drie ingangen: Overzicht (kennen ze het?), Leerstof (wat ze moeten kennen) en Meer (al de rest). */
-  const MAIN = { home: ["home"], stof: ["tasks", "lists", "verbs"], meer: ["kids", "rewards", "results", "family", "settings"] };
+  const MAIN = { home: ["home"], stof: ["tasks", "lists", "verbs"], results: ["results"], meer: ["kids", "rewards", "family", "settings"] };
   const SUBLABEL = { lists: "Uit het handboek", tasks: "Opdrachten", verbs: "Werkwoorden", kids: "Kinderen", rewards: "Winkel", results: "Resultaten", family: "Gezin en toestellen", settings: "Instellingen" };
   function showTab(tab) {
     document.querySelectorAll(".ptab").forEach(x => x.classList.toggle("hidden", x.id !== "ptab-" + tab));
@@ -48,7 +47,7 @@
       const w = el("div", "card stack", `<h2>Welkom bij Kenik</h2><p class="muted">Zet klaar wat je kind moet kennen. Kenik vraagt het af en jij ziet of het erin zit.</p>`);
       const b = el("button", "btn big", "Begin"); b.type = "button"; b.addEventListener("click", () => OK.openWizard()); w.appendChild(b); root.appendChild(w); return;
     }
-    root.appendChild(el("div", "q-head", `<h2>Kennen ze het?</h2><span class="muted small">${new Date().toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" })}</span>`));
+    root.appendChild(el("div", "q-head", `<h2>Mijn gezin</h2><span class="muted small">${new Date().toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" })}</span>`));
     const reqs = S().requests.filter(q => q.status === "open");
     if (reqs.length) {
       const box = el("div", "card stack"); box.appendChild(el("h3", null, "Aangevraagd in de winkel"));
@@ -61,8 +60,12 @@
       root.appendChild(box);
     }
     kids.forEach(c => root.appendChild(kidStatus(c)));
-    const add = el("button", "btn big", `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg> Opdracht klaarzetten`); add.type = "button"; add.classList.add("wide");
-    add.addEventListener("click", () => OK.openWizard(null, { task: true })); root.appendChild(add);
+    const add = el("button", "btn big", `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg> Opdracht klaarzetten`); add.type = "button"; 
+    add.addEventListener("click", () => OK.openWizard(null, { task: true })); const head = root.querySelector(".q-head");
+    head.appendChild(add);
+    const newKid = el("button", "linklike", "Kind toevoegen");
+    newKid.onclick = OK.openWizardNewKid;
+    root.appendChild(newKid);
   }
   function kidStatus(c) {
     const card = el("div", "card stack kidstatus");
@@ -85,9 +88,20 @@
       card.appendChild(row);
     });
     done.forEach(t => card.appendChild(el("div", "q-head taskrow", `<span>${esc(OK.taskTitle(t))}</span><span class="muted small">${OK.taskLists(t) ? "" : esc(t.score || "") + " · "}${OK.fmtDate(t.doneAt)} afgewerkt</span>`)));
-    /* geen opdracht: het kind kan wel al vrij oefenen met alles van zijn leerjaar; de grote knop "Iets klaarzetten" onderaan volstaat */
-    if (!open.length && !done.length) card.appendChild(el("span", "muted small", `Nog geen opdracht. ${esc(c.name)} kan intussen vrij oefenen met alles voor ${esc(OK.gradeName(c.grade))}. Zet iets klaar als je wil zien of het gekend is.`));
-    else { const b = el("button", "linklike", `Nog iets klaarzetten voor ${esc(c.name)}`); b.type = "button"; b.addEventListener("click", () => OK.openWizard(c.id, { task: true })); card.appendChild(b); }
+    if (!open.length && !done.length) card.appendChild(el("p", "muted", esc(c.name) + " kan al vrij oefenen. Kies een opdracht om de voortgang te volgen."));
+    const actions = el("div", "row");
+    const start = el("button", "btn ghost", "Oefening kiezen");
+    start.onclick = () => OK.openWizard(c.id, { task: true });
+    const code = el("button", "btn ghost", "Kindcode maken");
+    const panel = el("div", "hidden");
+    code.onclick = () => {
+      if (!panel.hasChildNodes()) panel.appendChild(devicePanel(c));
+      const closed = panel.classList.toggle("hidden");
+      code.textContent = closed ? "Kindcode tonen" : "Kindcode verbergen";
+      code.setAttribute("aria-expanded", String(!closed));
+    };
+    actions.append(start, code);
+    card.append(actions, panel);
     return card;
   }
 
@@ -96,7 +110,8 @@
   /* code + QR om een kind op een ander toestel aan te melden, en de lijst van toestellen */
   function devicePanel(c) {
     const wrap = el("div", "stack"); wrap.style.padding = "0 0 8px 0";
-    const info = el("p", "muted small", `Open de app op het andere toestel, kies "Ik ben een kind" en scan de QR of typ de code. De code is 15 minuten geldig en werkt één keer; het toestel blijft daarna aangemeld tot jij het hier afmeldt.`);
+    const info = el("p", "muted small", `Open de app op het andere toestel, kies "Ik ben kind" en scan de QR of typ de code. De code is 15 minuten geldig en werkt één keer; het toestel blijft daarna aangemeld tot jij het hier afmeldt.`);
+    if (OK.backend.mode === "local") info.textContent = "Deze testcode werkt alleen in deze browser. Meld je af en kies ‘Ik ben kind’ om hem binnen 15 minuten te gebruiken.";
     wrap.appendChild(info);
     const qr = el("div", "qrbox"); wrap.appendChild(qr);
     const gen = el("button", "btn", "Nieuwe code maken"); gen.type = "button";
@@ -106,7 +121,7 @@
       qr.appendChild(el("div", null, `<div class="code">${r.code}</div><div class="small" style="color:#555">geldig tot ${new Date(r.expires).toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" })}</div>`)); };
     gen.addEventListener("click", makeCode); wrap.appendChild(el("div", "row")).appendChild(gen); makeCode();
     const devs = el("div", "stack"); wrap.appendChild(devs);
-    OK.backend.listDevices(c.id).then(list => { devs.innerHTML = ""; devs.appendChild(el("p", "muted small", list.length ? "Aangemeld op:" : "Nog op geen enkel ander toestel aangemeld.")); list.forEach(d => { const it = el("div", "item", `<span>${esc(d.label)} <span class="muted small">· sinds ${OK.fmtDate(d.created)}, laatst ${OK.fmtDate(d.lastSeen || d.created)}</span></span>`); const x = el("button", "btn ghost", "Afmelden"); x.type = "button"; x.addEventListener("click", async () => { await OK.backend.revokeDevice(d.id); renderKids(); }); it.appendChild(x); devs.appendChild(it); }); });
+    OK.backend.listDevices(c.id).then(list => { devs.innerHTML = ""; devs.appendChild(el("p", "muted small", list.length ? "Aangemeld op:" : "Nog op geen enkel ander toestel aangemeld.")); list.forEach(d => { const it = el("div", "item", `<span>${esc(d.label)} <span class="muted small">· sinds ${OK.fmtDate(d.created)}, laatst ${OK.fmtDate(d.lastSeen || d.created)}</span></span>`); const x = el("button", "btn ghost", "Afmelden"); x.type = "button"; x.addEventListener("click", async () => { await OK.backend.revokeDevice(d.id); it.remove(); }); it.appendChild(x); devs.appendChild(it); }); });
     return wrap;
   }
   /* ---------- gezin: andere ouders en dit toestel ---------- */
@@ -133,7 +148,7 @@
     const msg = el("p", "small"); box.appendChild(msg);
     ib.addEventListener("click", async () => { const e = $("inv-email").value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { msg.textContent = "Dat lijkt geen e-mailadres."; return; } const r = await OK.backend.inviteParent(e); msg.textContent = r.error || r.note || "Uitnodiging verstuurd."; if (!r.error) renderFamily(); });
     box.appendChild(el("h3", null, "Hoe kinderen aanmelden"));
-    box.appendChild(el("div", "stack", `<p class="muted small">Op een gezinstoestel kiezen de kinderen gewoon hun naam. Op een ander toestel (laptop, tablet bij oma, klascomputer) opent het kind de app, kiest "Ik ben een kind" en scant de QR of typt de code die je bij het kind vindt onder Kinderen, knop "Ander toestel". Daar zie je ook op welke toestellen elk kind aangemeld is en kan je er een afmelden.</p>`));
+    box.appendChild(el("div", "stack", `<p class="muted small">Op een gezinstoestel kiezen de kinderen gewoon hun naam. Op een ander toestel (laptop, tablet bij oma, klascomputer) opent het kind de app, kiest "Ik ben kind" en scant de QR of typt de code die je bij het kind vindt onder Kinderen, knop "Ander toestel". Daar zie je ook op welke toestellen elk kind aangemeld is en kan je er een afmelden.</p>`));
   }
   function renderKids() {
     paintKidSwitch();
@@ -587,7 +602,7 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
   /* kind (naam en leerjaar) -> foto -> nakijken -> tegen wanneer -> doorgeven. Alles krijgt een standaardwaarde;
      wat een ouder zelden aanpast (aantal vragen, toets, bonus) zit achter "Meer opties". */
   let wz = null;
-  const WZ_N = { kid: 1, ready: 0, what: 0, gen: 2, who: 1, photo: 2, treview: 3, type: 2, phone: 2, reading: 2, review: 3, when: 4, done: 0 };
+  const WZ_N = { kid: 1, what: 2, gen: 3, who: 1, photo: 2, treview: 3, type: 2, phone: 2, reading: 2, review: 3, when: 4, done: 4 };
   const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
   const localISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const wzHead = (title, sub) => el("div", "stack wz-head", `<h1>${esc(title)}</h1>${sub ? `<p class="muted">${esc(sub)}</p>` : ""}`);
@@ -601,13 +616,20 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
     OK.show("s-wizard"); wzGo(!kids.length ? "kid" : wz.child ? (wz.task ? "what" : "photo") : "who");
   };
   function wzGo(step, noHist) {
+    if (wz.step === "type" && $("wz-text")) {
+      wz.draft = $("wz-text").value;
+      wz.subject = $("wz-tsubject").value;
+    }
     if (wz.step && !noHist && wz.step !== "reading") wz.hist.push(wz.step);
     wz.step = step; const n = WZ_N[step];
-    $("wz-step").textContent = n ? `Stap ${n} van 4` : ""; $("wz-bar").classList.toggle("hidden", !n);
+    $("wz-step").textContent = step === "done" ? "Klaar" : ["", "Profiel", "Leerstof", "Oefening", "Planning"][n]; $("wz-bar").classList.toggle("hidden", !n);
     [...$("wz-bar").children].forEach((i, k) => i.classList.toggle("on", k < n));
     /* links "← Terug" (enkel als er iets is om naar terug te gaan, anders een lege plek), rechts altijd een kruisje om te sluiten */
     $("wz-back").style.visibility = wz.hist.length ? "visible" : "hidden"; $("wz-close").classList.toggle("hidden", step === "done");
-    const body = $("wz-body"); body.innerHTML = ""; WZ[step](body); window.scrollTo(0, 0);
+    const body = $("wz-body"); body.innerHTML = ""; WZ[step](body);
+    const heading = body.querySelector("h1");
+    if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+    window.scrollTo(0, 0);
   }
   function wzClose() { if (!wz) return; if (photoCtl) photoCtl.abort(); stopPhone(); const wasEdit = wz.edit; wz = null; if (wasEdit) OK.openParent("stof", "lists"); else OK.openParent(); }
   $("wz-close").addEventListener("click", wzClose);
@@ -668,7 +690,7 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
     },
     /* nieuw kind: alleen voornaam en leerjaar; de oefeningen voor dat leerjaar staan vanzelf klaar */
     kid(body) {
-      body.appendChild(wzHead("Voor wie is het?", S().children.length ? "" : "Begin met één kind. De anderen voeg je straks toe."));
+      body.appendChild(wzHead("Voeg een kind toe", "Kies het leerjaar. Kenik stelt meteen passende oefeningen voor."));
       body.appendChild(el("label", "f", `Voornaam<input type="text" id="wz-name" autocomplete="off" autocapitalize="words">`));
       body.appendChild(el("p", "muted small", "Leerjaar"));
       let grade = null; const grid = el("div", "pickgrid"); const more = el("div", "pickgrid");
@@ -677,47 +699,50 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
       OK.GRADE_IDS.forEach(g => { const b = el("button", "pick", esc(OK.gradeName(g))); b.type = "button"; b.addEventListener("click", () => { grade = g; body.querySelectorAll(".pick").forEach(x => x.classList.toggle("sel", x === b)); sync(); }); (g <= 6 ? grid : more).appendChild(b); });
       body.appendChild(grid);
       const det = el("details", null, `<summary class="muted small">Middelbaar</summary>`); more.style.marginTop = "10px"; det.appendChild(more); body.appendChild(det);
-      body.appendChild(el("p", "muted small", "Kenik zet de oefeningen voor dat leerjaar al klaar. Je hoeft niets aan te vinken."));
+
       body.appendChild(next);
       $("wz-name").addEventListener("input", sync); setTimeout(() => { const i = $("wz-name"); if (i) i.focus(); }, 50);
-      next.addEventListener("click", () => { const c = OK.addChild($("wz-name").value.trim(), grade); wz.child = c.id; wz.hist = []; wzGo("ready", true); });
-    },
-    /* het kind bestaat en kan al oefenen: een lijst uit het handboek is een plus, geen voorwaarde om te beginnen */
-    ready(body) {
-      const c = wzChild();
-      const mods = Object.keys(c.modules || {}).map(id => OK.modules[id]).filter(Boolean).sort((a, b) => (a.order || 99) - (b.order || 99));
-      const groups = mods.filter(m => m.generator !== false).map(m => m.name); /* "Lijsten" werkt pas met eigen inhoud */
-      body.appendChild(wzHead(`${esc(c.name)} kan beginnen`, `Voor ${esc(OK.gradeName(c.grade))} staat dit al klaar, zonder dat je iets moet ingeven:`));
-      const ul = el("ul", "ready-list"); groups.forEach(g => ul.appendChild(el("li", null, esc(g)))); body.appendChild(ul);
-      body.appendChild(el("p", "muted", `Woordjes, begrippen of vervoegingen uit het handboek van ${esc(c.name)} voeg je toe met een foto. Dat kan nu, of later vanuit het overzicht.`));
-      const go = el("button", "btn big wide", "Woordjes uit het handboek toevoegen"); go.type = "button"; go.addEventListener("click", () => wzGo("photo")); body.appendChild(go);
-      const later = el("button", "linklike", "Later, naar het overzicht"); later.type = "button"; later.addEventListener("click", () => { wz = null; OK.openParent(); }); body.appendChild(later);
+      next.addEventListener("click", () => { const c = OK.addChild($("wz-name").value.trim(), grade); wz.child = c.id; wz.hist = []; wz.task = true; wz.newChild = true; wzGo("what", true); });
     },
     /* opdracht klaarzetten: uit het handboek (foto) of een oefening die Kenik al heeft (tafels, klok, ...) */
     what(body) {
       const c = wzChild();
-      body.appendChild(wzHead(`Wat moet ${esc(c.name)} kennen?`, `Kies een oefening, of maak een lijst van een foto uit het handboek.`));
+      body.appendChild(wzHead("Wat wil je " + c.name + " laten oefenen?", OK.gradeName(c.grade) + " · Kies een oefening of voeg eigen leerstof toe."));
+      if (wz.newChild) {
+        const free = el("button", "btn ghost", "Laat " + esc(c.name) + " zelf kiezen");
+        free.onclick = () => { wz.module = null; wz.listId = null; wzGo("done"); };
+        body.appendChild(free);
+      }
+      const own = el("div", "wz-mods");
+      const type = el("button", "opt-row", "<span>Typ of plak een lijst</span><span class='muted small'>Woorden of vragen</span>");
+      type.onclick = () => { wz.module = null; wz.toets = false; wzGo("type"); };
+      own.appendChild(type);
+      body.appendChild(own);
       /* de oefeningen die bij dit kind aan staan, per vak; de ouder kiest hier meteen wat er geoefend moet worden */
-      const mods = Object.values(OK.modules).filter(m => c.modules[m.id] && !m.hidden);
+      const mods = Object.values(OK.modules).filter(m => c.modules[m.id] && !m.hidden && OK.moduleAvailable(m) && (m.id !== "lijsten" || OK.listsFor(c).length));
       const groups = {}; mods.forEach(m => { (groups[m.group] = groups[m.group] || []).push(m); });
       Object.entries(groups).forEach(([g, ms]) => {
-        body.appendChild(el("h3", "wz-group", esc(g)));
+        const heading = el("h3", "wz-group", esc(g));
+        const icon = new Image(42, 40);
+        icon.alt = ""; icon.src = "assets/vak-" + OK.subjectIcon(ms[0]) + ".webp";
+        heading.prepend(icon);
+        body.appendChild(heading);
         const grid = el("div", "wz-mods");
-        ms.forEach(m => { const t = el("button", "opt-row", `<span>${esc(m.name)}</span><span class="muted small">${esc(m.describe ? m.describe(c.modules[m.id] || {}, { child: c }) : "")}</span>`); t.type = "button"; t.addEventListener("click", () => { wz.module = m.id; wz.config = null; wzGo((m.schema || []).length ? "gen" : "when"); }); grid.appendChild(t); });
+        ms.forEach(m => { const t = el("button", "opt-row", `<span>${esc(m.name)}</span><span class="muted small">${esc(m.describe ? m.describe(c.modules[m.id] || {}, { child: c }) : "")}</span>`); t.type = "button"; t.addEventListener("click", () => { wz.listId = null; wz.module = m.id; wz.config = null; wzGo((m.schema || []).length ? "gen" : "when"); }); grid.appendChild(t); });
         body.appendChild(grid);
       });
       if (!mods.length) body.appendChild(el("p", "muted small", `Bij ${esc(c.name)} staat nog geen oefening aan. Zet er een aan via Meer › Kinderen › Instellen, of maak een lijst van een foto.`));
-      body.appendChild(el("h3", "wz-group", "Uit het handboek"));
-      const a = el("button", "opt-row", `<span class="opt-ico">${ICO_CAM.replace('width="36" height="36"', 'width="22" height="22"')}<span>Lijst maken van een foto</span></span><span class="muted small">Woordjes, begrippen, vervoegingen</span>`); a.type = "button"; a.addEventListener("click", () => { wz.toets = false; wzGo("photo"); });
-      body.appendChild(a);
+      if (document.body.hasAttribute("data-preview")) return;
+      const a = el("button", "opt-row", `<span class="opt-ico">${ICO_CAM.replace('width="36" height="36"', 'width="22" height="22"')}<span>Lijst maken van een foto</span></span><span class="muted small">Woorden en begrippen</span>`); a.type = "button"; a.addEventListener("click", () => { wz.module = null; wz.toets = false; wzGo("photo"); });
+      own.appendChild(a);
       /* toets op maat: alle bladzijden van een hoofdstuk, Kenik maakt er één toets van en verbetert ook open zinnen */
-      const tb = el("button", "opt-row", `<span class="opt-ico">${ICO_GEN.replace('width="36" height="36"', 'width="22" height="22"')}<span>Toets op maat van een heel hoofdstuk</span></span><span class="muted small">Fotografeer alle bladzijden; Kenik maakt de toets en verbetert ze</span>`); tb.type = "button"; tb.addEventListener("click", () => { wz.toets = true; wzGo("photo"); });
-      body.appendChild(tb);
+      const tb = el("button", "opt-row", `<span class="opt-ico">${ICO_GEN.replace('width="36" height="36"', 'width="22" height="22"')}<span>Toets op maat van een heel hoofdstuk</span></span><span class="muted small">Kenik maakt en verbetert de toets</span>`); tb.type = "button"; tb.addEventListener("click", () => { wz.toets = true; wzGo("photo"); });
+      own.appendChild(tb);
     },
     /* instellingen van de gekozen oefening (bv. welke tafels, welke spellingregels) */
     gen(body) {
       const c = wzChild(), m = OK.modules[wz.module]; if (!m) { wzGo("what", true); return; }
-      body.appendChild(wzHead(m.name, `Wat precies moet ${esc(c.name)} hiervan kennen?`));
+      body.appendChild(wzHead(m.name, `Wat wil je ${c.name} precies laten oefenen?`));
       const fields = el("div", "stack"); body.appendChild(fields);
       const cfg = wz.config || c.modules[m.id] || (m.defaultsFor && m.defaultsFor(c.grade, OK.region())) || {};
       (m.schema || []).forEach(f => fields.appendChild(OK.fieldEditor(f, cfg[f.key], c, "task")));
@@ -791,7 +816,7 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
     type(body) {
       body.appendChild(wzHead("Typ of plak de lijst", "Eén paar per regel, met een streepje ertussen. Bij een woordpakket: één woord per regel."));
       body.appendChild(el("label", "f", `Vak<select id="wz-tsubject">${OK.SUBJECTS.map(x => `<option ${x === wz.subject ? "selected" : ""}>${x}</option>`).join("")}<option value="__pack" ${wz.subject === "__pack" ? "selected" : ""}>Spelling (woordpakket)</option></select>`));
-      const ta = el("textarea"); ta.id = "wz-text"; ta.placeholder = "de hond - le chien\nhet huis - la maison\nzoeken - chercher"; body.appendChild(ta);
+      const ta = el("textarea"); ta.id = "wz-text"; ta.value = wz.draft || ""; ta.placeholder = "de hond - le chien\nhet huis - la maison\nzoeken - chercher"; body.appendChild(ta);
       body.appendChild(el("p", "small", "")).id = "wz-msg";
       const next = el("button", "btn big wide", "Verder"); next.type = "button"; body.appendChild(next);
       next.addEventListener("click", () => {
@@ -874,13 +899,22 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
       body.appendChild(wzHead(`Tegen wanneer moet ${c.name} dit kennen?`, l ? `${l.name}, ${l.items.length} ${l.pack || (l.lang && l.lang !== "nl") ? "woorden" : "vragen"}` : `${gm.name}${gm.describe ? ": " + gm.describe(wz.config || {}, { child: c }) : ""}`));
       let due; const opts = el("div", "stack wz-opts");
       const next = el("button", "btn big wide", "Klaarzetten"); next.type = "button"; next.disabled = true;
-      const pick = (b, v) => { due = v; opts.querySelectorAll(".opt-row").forEach(x => x.classList.toggle("sel", x === b)); next.disabled = v === undefined; };
+      const pick = (b, v) => {
+        due = v;
+        if (b !== other) other.querySelector("input").value = "";
+        opts.querySelectorAll(".opt-row").forEach(x => {
+          x.classList.toggle("sel", x === b);
+          if (x.tagName === "BUTTON") x.setAttribute("aria-pressed", String(x === b));
+        });
+        next.disabled = v === undefined;
+      };
       const row = (label, sub, v) => { const b = el("button", "opt-row", `<span>${esc(label)}</span><span class="muted small">${esc(sub || "")}</span>`); b.type = "button"; b.addEventListener("click", () => pick(b, v)); opts.appendChild(b); return b; };
       for (let k = 1, n = 0; n < 3 && k < 10; k++) { const d = new Date(); d.setDate(d.getDate() + k); if (d.getDay() === 0 || d.getDay() === 6) continue; n++;
         row(k === 1 ? "Morgen" : cap(d.toLocaleDateString("nl-BE", { weekday: "long" })), d.toLocaleDateString("nl-BE", k === 1 ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "long" }), localISO(d)); }
       const other = el("label", "opt-row", `<span>Andere dag</span><input type="date" id="wz-date" min="${localISO(new Date())}">`); opts.appendChild(other);
       other.querySelector("input").addEventListener("change", e => pick(other, e.target.value || undefined));
-      row("Geen datum, gewoon oefenen", "", null);
+      const noDeadline = row("Geen einddatum", "Op eigen tempo", null);
+      pick(noDeadline, null);
       body.appendChild(opts);
       body.appendChild(el("p", "muted small", `${esc(c.name)} ziet dit bovenaan bij het openen van Kenik. Jij ziet wanneer het gekend is.`));
       const det = el("details", "wz-more", `<summary class="linklike">Meer opties: ${wz.module === "toets" ? "bonus" : "aantal vragen, bonus"}</summary>
@@ -897,22 +931,24 @@ Antwoord met enkel JSON: {"title": "korte titel", "text": "de tekst met \\n\\n t
           if (!c.modules[module]) c.modules[module] = (!l.pack ? null : m.defaultsFor && m.defaultsFor(c.grade, OK.region())) || (l.pack ? { types: ["dictee", "kies"], packs: [], own: "all" } : { lists: [l.id], dir: "q-a" });
         } else { module = wz.module; config = wz.config || {}; }
         const t = { id: OK.uid(), child: c.id, module, config, mode: "practice", count: module === "toets" ? (wz.tcount || 30) : +$("wz-count").value, due: due || null, bonus: Math.max(0, +$("wz-bonus").value || 0), status: "open", created: OK.nowISO() };
-        S().tasks.push(t); wz.taskId = t.id; OK.save(); wzGo("done");
+        S().tasks.push(t); wz.taskId = t.id; OK.save(); wz.hist = []; wzGo("done", true);
       });
     },
     /* doorgeven: hier, en niet bij het inloggen, komt de vraag op welk toestel het kind oefent */
     done(body) {
       const c = wzChild(), l = wzList(), t = S().tasks.find(x => x.id === wz.taskId);
       body.appendChild(el("span", "done-ico", `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 l4.5 4.5 l9.5 -10"/></svg>`));
-      body.appendChild(wzHead(`Klaar. Nu is het aan ${c.name}.`, `${l ? l.name : (wz.module && OK.modules[wz.module] ? OK.modules[wz.module].name : "De leerstof")} staat klaar${t && t.due ? " " + OK.dueText(t).toLowerCase() : ""}. Waar gaat ${c.name} oefenen?`));
+      body.appendChild(!t ? wzHead("Tijd om te oefenen!", "Waar gaat " + c.name + " zelf een oefening kiezen?") : wzHead(`Klaar. Nu is het aan ${c.name}.`, `${l ? l.name : (wz.module && OK.modules[wz.module] ? OK.modules[wz.module].name : "De leerstof")} staat klaar${t && t.due ? " " + OK.dueText(t).toLowerCase() : ""}. Waar gaat ${c.name} oefenen?`));
       const here = el("button", "way primary", `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5 h3"/></svg><span><strong>Op dit toestel</strong><span class="small">Geef het door, ${esc(c.name)} kan meteen starten</span></span>`); here.type = "button";
       const there = el("button", "way", `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14 h3 v3 M20.5 14 v6.5 h-6.5 v-0.5"/></svg><span><strong>Op een ander toestel</strong><span class="small muted">Toon een QR-code om te scannen</span></span>`); there.type = "button";
       const extra = el("div", "stack"); body.append(here, there, extra);
+      if (document.body.hasAttribute("data-preview")) there.classList.add("hidden");
       const handOver = () => { const ses = OK.session() || {}; OK.setSession(Object.assign({}, ses, { type: "family" })); S().current = c.id; OK.save(); wz = null; OK.renderHome(); };
       here.addEventListener("click", () => {
         if (S().pin) { handOver(); return; }
         /* op een toestel dat de kinderen gebruiken zit het ouderdeel achter een code */
         extra.innerHTML = ""; const box = el("div", "card stack", `<p>Kies eerst een oudercode van 4 tot 6 cijfers. Daarmee blijft het ouderdeel op dit toestel van jou.</p><div class="row"><input type="password" id="wz-pin" inputmode="numeric" maxlength="6" placeholder="code" style="max-width:160px"><button class="btn" type="button" id="wz-pin-ok">Doorgeven</button></div><p class="small" id="wz-msg" style="color:var(--rose)"></p>`); extra.appendChild(box);
+        $("wz-pin").onkeydown = e => { if (e.key === "Enter") $("wz-pin-ok").click(); };
         $("wz-pin").focus(); $("wz-pin-ok").addEventListener("click", () => { const v = $("wz-pin").value.trim(); if (!/^\d{4,6}$/.test(v)) { wzMsg("4 tot 6 cijfers."); return; } S().pin = v; OK.save(); handOver(); });
       });
       there.addEventListener("click", () => { extra.innerHTML = ""; extra.appendChild(devicePanel(c)); });

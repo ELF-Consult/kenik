@@ -4,15 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f6f8">
-<title>Kenik</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="css/app.css?v=2026.12.13-5">
+<title>Kenik · Oefenen wordt kinderspel</title>
+<link rel="preload" href="assets/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css?v=2026.12.18-1">
+<link rel="stylesheet" href="css/kenik.css?v=2026.12.18-1">
 </head>
 <body>
 
 <div class="app">
   <div class="topbar">
     <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 4 h20 a4 4 0 0 1 4 4 v12 a4 4 0 0 1 -4 4 h-9 l-6 5 v-5 h-5 a4 4 0 0 1 -4 -4 v-12 a4 4 0 0 1 4 -4z" class="logo-bg"/><path d="M10 14.5 l4 4 l8 -8.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="brand-name">Kenik</span></div>
+    <nav id="welcome-nav" aria-label="Hoofdnavigatie">
+      <button data-panel="help">Hoe werkt het?</button>
+      <button data-subjects>Vakken</button>
+      <button data-panel="faq">Voor ouders</button>
+    </nav>
+    <div class="welcome-actions">
+      <button class="signin" data-panel="parent"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4.5 21v-2a5 5 0 015-5h5a5 5 0 015 5v2"/></svg>Inloggen</button>
+      <button id="nav-toggle" aria-controls="welcome-nav" aria-expanded="false" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+    </div>
     <div class="row">
       <button class="coins hidden" id="coins" type="button" title="Naar de winkel"><span class="coin"></span><span id="coin-count">0</span></button>
       <button class="whobadge hidden" id="btn-switch" type="button" title="Ander kind kiezen"><span id="who-avatar"></span><span id="who-name"></span><span class="who-sub" id="who-sub"></span></button>
@@ -21,30 +31,78 @@
     </div>
   </div>
 
-  <!-- Aanmelden -->
-  <section class="stack hidden" id="s-landing">
-    <div class="hero">
-      <h1 class="hero-title">Ken ik 't?</h1>
-      <p class="hero-sub">Kenik vraagt je kinderen hun leerstof af, zodat jij dat niet elke avond zelf hoeft te doen. Jij kiest wat ze moeten kennen, zij oefenen en verdienen, en jij ziet of het er echt in zit.</p>
+  <section class="hidden" id="s-landing">
+    <div class="welcome">
+      <div class="intro">
+        <div class="intro-copy">
+          <h1>Oefenen wordt<br><span>kinderspel.<svg viewBox="0 0 360 24" preserveAspectRatio="none" aria-hidden="true"><path fill="#ffc63d" d="M3 17Q170 -10 350 13Q369 18 347 20Q169 8 8 24Q-2 24 3 17"/></svg></span></h1>
+          <p>Jij kiest de leerstof. Je kind oefent op eigen tempo, verdient coins en verzamelt vriendjes. En jij ziet wat al lukt.</p>
+          <div class="roles">
+            <button id="btn-land-parent" data-panel="parent"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 015-5h4a5 5 0 015 5v2M16 3.5a4 4 0 010 7.3M18 14a5 5 0 014 5v2"/></svg>Ik ben ouder</button>
+            <button id="btn-land-child" data-panel="child"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14q4 5 8 0M9 9v1m6-1v1"/></svg>Ik ben kind</button>
+          </div>
+        </div>
+        <div class="fox" aria-hidden="true">
+          <svg class="plane" viewBox="0 0 152 114" fill="none" stroke="#ad9afa" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path stroke-dasharray="6 8" d="M3 107C63 110 86 66 64 66C44 66 61 107 109 52"/><path d="M83 29L146 7L123 61L110 40Z" fill="#e1dcff"/><path d="M110 40L146 7M111 41l-1 16 8-7"/></svg>
+          <img src="assets/kenik-vos.webp" width="1100" height="858" alt="" fetchpriority="high">
+        </div>
+      </div>
     </div>
-    <div class="grid2">
-      <button class="card stack landing-btn" id="btn-land-parent" type="button"><span class="land-icon" style="background:var(--blue)"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="19" cy="11" r="6.5" fill="#fff"/><path d="M8 40 v-12 c0 -7 5 -10 11 -10 s11 3 11 10 v12 z" fill="#fff"/><circle cx="36" cy="22" r="4.5" fill="#fff"/><path d="M29.5 40 v-6 c0 -5 3 -7.5 6.5 -7.5 s6.5 2.5 6.5 7.5 v6 z" fill="#fff" stroke="var(--blue)" stroke-width="2"/></svg></span><h2>Ik ben ouder</h2><p class="muted small">Inloggen met je e-mail. Zet klaar wat je kind moet kennen en zie of het erin zit.</p></button>
-      <button class="card stack landing-btn" id="btn-land-child" type="button"><span class="land-icon" style="background:var(--mint)"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 22 c0 -9 5 -14 12 -14 s12 5 12 14 z" fill="#1b6b45"/><circle cx="24" cy="24" r="10.5" fill="#fff"/><path d="M13.5 22 c1 -5 4 -8 10.5 -8 c3 0 5 1.5 6 3 c-2 1.5 -8 3 -16.5 5 z" fill="#1b6b45"/><circle cx="20" cy="24.5" r="1.6" fill="#1b6b45"/><circle cx="28" cy="24.5" r="1.6" fill="#1b6b45"/><path d="M20 29 q4 3.5 8 0" stroke="#1b6b45" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M11 44 c0 -7 6 -10 13 -10 s13 3 13 10 z" fill="#fff"/></svg></span><h2>Ik ben een kind</h2><p class="muted small">Scan de QR-code van papa of mama, of typ de korte code.</p></button>
-    </div>
-    <div class="card stack hidden" id="land-parent">
-      <h3>Inloggen als ouder</h3>
-      <p class="muted small">Je krijgt een inloglink per e-mail. Geen wachtwoord nodig.</p>
-      <div class="row"><input type="email" id="land-email" placeholder="jouw e-mailadres" style="max-width:320px" autocomplete="email"><button class="btn" id="btn-land-login" type="button">Stuur inloglink</button></div>
-      <p class="small" id="land-parent-msg"></p>
-    </div>
-    <div class="card stack hidden" id="land-child">
-      <h3>Hallo! Hoe heet je code?</h3>
-      <p class="muted small">Papa of mama vindt jouw code in het ouderpaneel bij jouw naam. Hij ziet er zo uit: LIV-4K7P.</p>
-      <div class="row"><input type="text" id="land-code" placeholder="bv. LIV-4K7P" style="max-width:220px;text-transform:uppercase;font-family:var(--font-display);font-size:22px" autocomplete="off" autocapitalize="characters"><button class="btn mint" id="btn-land-code" type="button">Ga verder</button><button class="btn ghost hidden" id="btn-land-scan" type="button">QR scannen</button></div>
-      <div id="land-scan" class="hidden"><video id="land-video" playsinline style="width:100%;max-width:360px;border-radius:12px"></video></div>
-      <p class="small" id="land-child-msg"></p>
-    </div>
+    <section id="vakken">
+      <h2>Wat wil je oefenen?</h2>
+      <div class="subjects">
+        <button data-trial="0"><img width="96" height="88" src="assets/vak-0.webp" alt="">Rekenen</button>
+        <button data-trial="1"><img width="96" height="88" src="assets/vak-1.webp" alt="">Nederlands</button>
+        <button data-trial="2"><img width="96" height="88" src="assets/vak-2.webp" alt="">Frans</button>
+        <button data-trial="3"><img width="96" height="88" src="assets/vak-3.webp" alt="">Engels</button>
+        <button data-trial="4"><img width="96" height="88" src="assets/vak-4.webp" alt="">Wereld&shy;oriëntatie</button>
+        <button data-trial="5"><img width="96" height="88" src="assets/vak-5.webp" alt="">Spelling</button>
+      </div>
+      <p class="muted">Probeer drie vragen zonder in te loggen.</p>
+    </section>
+    <dialog id="welcome-dialog">
+      <button id="dismiss" aria-label="Sluiten">×</button>
+      <div class="stack hidden" id="land-parent">
+        <h2>Inloggen als ouder</h2>
+        <p id="email-info">Nieuw of al een account? Vul je e-mailadres in en open de link die je van ons krijgt.</p>
+        <form class="stack" id="parent-form">
+          <label class="stack">E-mailadres<input type="email" id="land-email" placeholder="naam@voorbeeld.be" autocomplete="email" required></label>
+          <button class="btn" id="btn-land-login">Stuur inloglink</button>
+        </form>
+        <p role="status" id="land-parent-msg"></p>
+        <button class="linklike" data-panel="child">Ik heb een kindcode</button>
+      </div>
+      <div class="stack hidden" id="land-child">
+        <h2>Klaar om te oefenen?</h2>
+        <p id="code-info">Vraag je ouder om de code bij je naam in het ouderoverzicht.</p>
+        <form class="stack" id="child-form">
+          <label class="stack">Jouw code<input type="text" id="land-code" placeholder="LIV-4K7P" autocomplete="off" autocapitalize="characters" required></label>
+          <button class="btn" id="btn-land-code">Ga verder</button>
+        </form>
+        <button class="btn ghost hidden" id="btn-land-scan">QR-code scannen</button>
+        <div id="land-scan" class="hidden"><video id="land-video" playsinline></video></div>
+        <p role="status" id="land-child-msg"></p>
+        <button class="linklike" data-subjects>Geen code? Probeer een vak</button>
+      </div>
+      <div class="stack hidden" id="land-help">
+        <h2>Hoe werkt het?</h2>
+        <h3>1. Kies de leerstof</h3><p>Voeg als ouder je kind toe. Kies een oefening of maak een lijst met woorden van school.</p>
+        <h3>2. Geef je kind de code</h3><p>Je kind kan meteen beginnen. Na elke vraag krijgt het feedback en met de verdiende coins kan het beloningen kiezen.</p>
+        <h3>3. Bekijk de resultaten</h3><p>In je ouderoverzicht zie je wat al goed gaat en wat nog wat oefening vraagt.</p>
+        <button class="btn" data-subjects>Probeer een vak</button>
+      </div>
+      <div class="stack hidden" id="land-faq">
+        <h2>Voor ouders</h2>
+        <p>Kenik overhoort je kind met de leerstof van school. Jij bepaalt wat er op het programma staat.</p>
+        <details open><summary>Wat kan ik klaarzetten?</summary><p>Kies bijvoorbeeld de tafel van 7 of voeg zelf de Franse woordjes voor de toets toe. Je kunt ook een einddatum kiezen.</p></details>
+        <details><summary>Heeft mijn kind een account nodig?</summary><p>Nee. Je kind gebruikt een tijdelijke code of oefent op een gedeeld gezinstoestel.</p></details>
+        <details><summary>Kan ik meerdere kinderen toevoegen?</summary><p>Ja, kies voor elk kind een eigen leerjaar. Zo blijven oefeningen en resultaten apart.</p></details>
+        <button class="btn" data-panel="parent">Start als ouder</button>
+      </div>
+      <div class="stack hidden" id="land-trial"></div>
+    </dialog>
   </section>
+
 
   <!-- Wie ben jij -->
   <section class="card stack hidden" id="s-who">
@@ -143,11 +201,12 @@
     <div class="stack wz-body" id="wz-body"></div>
   </section>
 
-  <!-- Ouderpaneel: drie ingangen -->
+  <!-- Ouderpaneel -->
   <section class="stack hidden" id="s-parent">
     <div class="tabs main" id="ptabs">
       <button class="tab active" data-main="home" type="button">Overzicht</button>
       <button class="tab" data-main="stof" type="button">Leerstof</button>
+      <button class="tab" data-main="results" type="button">Resultaten</button>
       <button class="tab" data-main="meer" type="button">Meer</button>
       <span class="grow"></span>
       <button class="kidswitch" id="btn-parent-exit" type="button" title="Naar het scherm van de kinderen"><span class="kidswitch-avs" id="kidswitch-avs"></span><span class="kidswitch-label">Kinderen</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
@@ -176,31 +235,32 @@
 </div>
 <div class="confetti" id="confetti"></div>
 
-<script src="js/state.js?v=2026.12.13-5"></script>
-<script src="js/themes.js?v=2026.12.13-5"></script>
-<script src="js/i18n.js?v=2026.12.13-5"></script>
+<script src="js/state.js?v=2026.12.18-1"></script>
+<script src="js/themes.js?v=2026.12.18-1"></script>
+<script src="js/i18n.js?v=2026.12.18-1"></script>
 <!-- echte backend: alleen actief op de eigen site, als config.js bestaat (zie README-deploy.md) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=2026.12.13-5"></script>
-<script src="js/backend-supabase.js?v=2026.12.13-5"></script>
-<script src="js/auth.js?v=2026.12.13-5"></script>
+<script src="config.js?v=2026.12.18-1"></script>
+<script src="js/backend-supabase.js?v=2026.12.18-1"></script>
+<script src="js/auth.js?v=2026.12.18-1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="js/engine.js?v=2026.12.13-5"></script>
-<script src="js/content/lists.js?v=2026.12.13-5"></script>
-<script src="js/content/toets.js?v=2026.12.13-5"></script>
-<script src="js/content/frans.js?v=2026.12.13-5"></script>
-<script src="js/content/engels.js?v=2026.12.13-5"></script>
-<script src="js/content/rekenen.js?v=2026.12.13-5"></script>
-<script src="js/content/kaart.js?v=2026.12.13-5"></script>
-<script src="js/content/meetkunde.js?v=2026.12.13-5"></script>
-<script src="js/content/ordenen.js?v=2026.12.13-5"></script>
-<script src="js/content/taal.js?v=2026.12.13-5"></script>
-<script src="js/ai.js?v=2026.12.13-5"></script>
-<script src="js/parent.js?v=2026.12.13-5"></script>
-<script src="js/admin.js?v=2026.12.13-5"></script>
-<script src="js/ui.js?v=2026.12.13-5"></script>
+<script src="js/engine.js?v=2026.12.18-1"></script>
+<script src="js/content/lists.js?v=2026.12.18-1"></script>
+<script src="js/content/toets.js?v=2026.12.18-1"></script>
+<script src="js/content/frans.js?v=2026.12.18-1"></script>
+<script src="js/content/engels.js?v=2026.12.18-1"></script>
+<script src="js/content/rekenen.js?v=2026.12.18-1"></script>
+<script src="js/content/kaart.js?v=2026.12.18-1"></script>
+<script src="js/content/meetkunde.js?v=2026.12.18-1"></script>
+<script src="js/content/ordenen.js?v=2026.12.18-1"></script>
+<script src="js/content/taal.js?v=2026.12.18-1"></script>
+<script src="js/ai.js?v=2026.12.18-1"></script>
+<script src="js/parent.js?v=2026.12.18-1"></script>
+<script src="js/admin.js?v=2026.12.18-1"></script>
+<script src="js/welcome.js?v=2026.12.18-1"></script>
+<script src="js/ui.js?v=2026.12.18-1"></script>
 <!-- versie: bij elke publicatie verhogen, zo zie je op elk toestel welke versie er draait -->
-<div class="version" title="Versie van de site">v2026.12.13-5</div>
+<div class="version" title="Versie van de site">v2026.12.18-1</div>
 
 </body>
 </html>

@@ -17,6 +17,8 @@
     const cur = SCREENS.find(s => !$(s).classList.contains("hidden"));
     if (cur && cur !== id && cur !== "s-pin") prev = cur;
     SCREENS.forEach(s => $(s).classList.toggle("hidden", s !== id));
+    document.body.dataset.screen = id;
+    if (id !== "s-landing" && $("welcome-dialog").open) $("welcome-dialog").close();
     /* twee ontwerpen op één structuur: kleurrijk voor het kind, sober voor de ouder */
     document.body.dataset.mode = KID_SCREENS.includes(id) ? "kind" : "ouder";
     const c = OK.child(), ses = OK.session(); const kid = !!c && KID_SCREENS.includes(id) && id !== "s-who";
@@ -28,7 +30,7 @@
     $("btn-parent").classList.toggle("hidden", id === "s-landing" || adult || id === "s-play" || OK.isChildSession());
     $("btn-logout").classList.toggle("hidden", !ses || id === "s-landing" || id === "s-wizard" || id === "s-play" || (ses.type === "family" && id !== "s-parent") || (ses.type === "parent" && kid));
     if (id === "s-landing" || id === "s-play" || (ses && ses.type === "family" && id !== "s-parent")) $("btn-admin").classList.add("hidden"); else if (OK.refreshAdminButton) OK.refreshAdminButton();
-    window.scrollTo(0, 0);
+    if (cur !== id) window.scrollTo(0, 0);
   };
   OK.applyTheme = function () { /* het ontwerp volgt het scherm (zie OK.show); deze functie blijft bestaan voor oudere aanroepen */ };
   /* fouten niet stil laten verdwijnen: toon ze kort onderaan, met bestand en regel, zodat een melding van een ouder bruikbaar is */
@@ -62,7 +64,7 @@
   $("btn-switch").addEventListener("click", () => { S().current = null; OK.save(); renderWho(); });
 
   /* ---------- thuis ---------- */
-  function enabledModules(child) { return Object.values(OK.modules).filter(m => child.modules[m.id] && OK.moduleAvailable(m)); }
+  function enabledModules(child) { return Object.values(OK.modules).filter(m => child.modules[m.id] && OK.moduleAvailable(m) && !m.hidden && (m.id !== "lijsten" || OK.listsFor(child, child.modules[m.id]).length)); }
   function openTasks(c) { return S().tasks.filter(t => t.status === "open" && (t.child === c.id || t.child === "all") && OK.modules[t.module]).sort((a, b) => (a.due || "9").localeCompare(b.due || "9")); }
   function dueText(t) {
     if (!t.due) return ""; if (t.due === OK.today()) return "Tegen vandaag";
@@ -84,7 +86,7 @@
     let html = `<svg class="backdrop" viewBox="0 0 1000 170" preserveAspectRatio="xMidYMax slice">${OK.scenes[v.scene].svg}</svg>`;
     /* 10 items worden ingeruild voor een vriendje: je ziet dus nooit meer dan 9 */
     const nf = c.garden.collected.length, friendsTxt = nf ? ` · ${nf} ${nf === 1 ? v.friend : v.friends}` : "";
-    html += `<div class="garden-label">${inRound ? `${inRound} ${inRound === 1 ? v.item : v.items}${friendsTxt}` : (nf ? `Rij vol, nieuwe ${v.friend} erbij${friendsTxt}` : `Nog geen ${v.items}`)}</div>`;
+    html += `<div class="garden-label">${inRound ? `${inRound} ${inRound === 1 ? v.item : v.items}${friendsTxt}` : (nf ? `Rij vol, een vriendje erbij${friendsTxt}` : `Nog geen ${v.items}`)}</div>`;
     html += `<button class="world-switch" type="button" id="btn-world">Andere wereld</button>`;
     html += `<div class="grow">${Array.from({ length: 10 }, (_, i) => `<div class="g${i < inRound ? "" : " seed"}">${v.grow(OK.growColor(i))}</div>`).join("")}</div>`;
     html += `<div class="friends">${c.garden.collected.map(i => `<div class="fr">${v.collect(i)}</div>`).join("")}</div>`;
@@ -104,7 +106,7 @@
     const box = $("play-grow"); if (!box) return; if (!sess) { box.classList.add("hidden"); return; }
     c.garden = c.garden || { flowers: 0, collected: [] }; const v = OK.variantOf(c); const n = c.garden.flowers % 10;
     box.classList.remove("hidden");
-    box.innerHTML = `<div class="pg-row">${Array.from({ length: 10 }, (_, i) => `<div class="pg${i < n ? "" : " seed"}${pulse && i === n - 1 ? " pop" : ""}">${v.grow(OK.growColor(i))}</div>`).join("")}</div><span class="pg-text">${n === 0 && c.garden.flowers ? `10 ${v.items} vol: ${v.friend} erbij!` : `nog ${10 - n} ${10 - n === 1 ? v.item : v.items} tot een nieuwe ${v.friend}`}</span>`;
+    box.innerHTML = `<div class="pg-row">${Array.from({ length: 10 }, (_, i) => `<div class="pg${i < n ? "" : " seed"}${pulse && i === n - 1 ? " pop" : ""}">${v.grow(OK.growColor(i))}</div>`).join("")}</div><span class="pg-text">${n === 0 && c.garden.flowers ? `10 ${v.items} vol: ${v.friend} erbij!` : `nog ${10 - n} ${10 - n === 1 ? v.item : v.items} voor je volgende vriendje`}</span>`;
   }
   function celebrateIfNeeded(c) {
     c.garden = c.garden || { flowers: 0, collected: [] }; const v = OK.variantOf(c);
@@ -113,7 +115,7 @@
     c.garden.parties = (c.garden.parties || 0) + 1;
     const remaining = Array.from({ length: v.count }, (_, i) => i).filter(i => !c.garden.collected.includes(i));
     let idx, title, text;
-    if (remaining.length) { idx = OK.pick(remaining); c.garden.collected.push(idx); title = `Een nieuwe ${v.friend}!`; text = `${v.names[idx]} komt erbij. Je hebt nu ${c.garden.collected.length} ${c.garden.collected.length === 1 ? v.friend : v.friends}.`; }
+    if (remaining.length) { idx = OK.pick(remaining); c.garden.collected.push(idx); title = `Een nieuw vriendje!`; text = `${v.names[idx]} komt erbij. Je hebt nu ${c.garden.collected.length} ${c.garden.collected.length === 1 ? v.friend : v.friends}.`; }
     else { idx = OK.pick(c.garden.collected); title = "Iedereen is er!"; text = `${v.names[idx]} en de anderen vieren feest. Wat een pracht van ${v.items}!`; }
     OK.save();
     $("overlay-fig").innerHTML = v.collect(idx); $("overlay-title").textContent = title; $("overlay-text").textContent = text;
@@ -140,11 +142,20 @@
       /* klik op de tegel = meteen starten met de instellingen van papa of mama; het kleine knopje erop laat het kind zelf kiezen (enkel als er iets te kiezen valt) */
       const wrap = h("div", "modtile");
       const b = h("button", "modbtn"); b.type = "button"; b.innerHTML = `<strong>${m.name}</strong><span class="muted small">${desc}</span>`;
+      const art = new Image(54, 50);
+      art.alt = "";
+      art.src = "assets/vak-" + OK.subjectIcon(m) + ".webp";
+      b.prepend(art);
       b.addEventListener("click", () => startNow(m.id, "practice")); wrap.appendChild(b);
       if ((m.schema || []).some(f => f.kid)) { const k = h("button", "modpick", "Zelf kiezen"); k.type = "button"; k.title = "Kies zelf wat je oefent"; k.addEventListener("click", e => { e.stopPropagation(); startSetup(m.id, "practice"); }); wrap.appendChild(k); }
       pb.appendChild(wrap);
     });
-    $("practice-card").open = !tasks.length;
+    const practice = $("practice-card");
+    if (document.body.dataset.screen !== "s-home" || practice.dataset.tasks !== String(!!tasks.length)) {
+      practice.open = !tasks.length;
+      practice.dataset.tasks = String(!!tasks.length);
+    }
+    $("s-home").insertBefore(practice, $(tasks.length ? "btn-shop" : "garden"));
     $("practice-title").textContent = tasks.length ? "Iets anders oefenen" : "Kies wat je oefent";
     OK.show("s-home");
   }
@@ -153,9 +164,14 @@
   /* bovenaan: de eerste opdracht, met één grote knop */
   function renderHero(c, t) {
     const box = $("todo-hero"); box.innerHTML = "";
-    if (!t) { box.className = "hero-task empty"; box.appendChild(h("h1", null, `Dag ${c.name}`)); box.appendChild(h("p", null, recentDone(c).length ? "Geen nieuwe opdracht. Kies zelf wat je oefent, of waag je aan de proeftoets." : "Er staat niets klaar. Kies hieronder zelf wat je oefent.")); return; }
+    if (!t) { box.className = "hero-task empty"; box.appendChild(h("h1", null, `Dag ${c.name}`)); box.appendChild(h("p", null, recentDone(c).length ? "Geen nieuwe opdracht. Kies zelf wat je oefent, of waag je aan de proeftoets." : "Kies een oefening en verdien coins voor je volgende beloning.")); return; }
     box.className = "hero-task";
     const p = OK.taskProgress(t, c.id), m = OK.modules[t.module];
+    if (m) {
+      const art = new Image(86, 82);
+      art.src = "assets/vak-" + OK.subjectIcon(m) + ".webp"; art.alt = "";
+      box.appendChild(art);
+    }
     const due = dueText(t); if (due) box.appendChild(h("span", "hero-due", due));
     box.appendChild(h("h1", null, OK.taskTitle(t)));
     if (p) {
@@ -562,37 +578,67 @@
   /* ---------- start ---------- */
   /* ---------- aanmelden ---------- */
   function renderLanding(part) {
-    ["land-parent", "land-child"].forEach(id => $(id).classList.toggle("hidden", id !== part));
-    $("btn-land-scan").classList.toggle("hidden", !("BarcodeDetector" in window && navigator.mediaDevices));
-    OK.show("s-landing");
+    if (document.body.dataset.screen !== "s-landing") OK.show("s-landing");
+    OK.welcomePanel(part);
   }
-  $("btn-land-parent").addEventListener("click", () => { renderLanding("land-parent"); $("land-email").focus(); $("land-parent-msg").innerHTML = OK.backend.mode === "supabase" ? "" : `<span class="muted">Testmodus: er wordt geen mail verstuurd, alles blijft in deze browser.</span>`; });
-  $("btn-land-child").addEventListener("click", () => { renderLanding("land-child"); $("land-code").focus(); });
-  $("btn-land-login").addEventListener("click", async () => {
-    const email = $("land-email").value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $("land-parent-msg").textContent = "Dat lijkt geen e-mailadres."; return; }
-    const r = await OK.backend.signInParent(email); if (r.error) { $("land-parent-msg").textContent = r.error; return; }
-    $("land-parent-msg").textContent = r.note || "";
-    if (!r.pending) afterParentLogin(email);   // bij een echte inloglink wachten we tot de link geklikt is (OK.onParentAuthed)
+  $("parent-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const button = $("btn-land-login"), msg = $("land-parent-msg");
+    const email = $("land-email").value.trim().toLowerCase();
+    if (button.disabled) return;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = "Controleer je e-mailadres."; return; }
+    button.disabled = true;
+    msg.textContent = "Even geduld…";
+    try {
+      const r = await OK.backend.signInParent(email);
+      msg.textContent = r.error || (r.pending ? "Kijk in je inbox. Open de link op dit toestel om verder te gaan." : "");
+      if (!r.error && !r.pending) afterParentLogin(email);
+    } catch (error) {
+      msg.textContent = "Inloggen lukt nu niet. Controleer je verbinding en probeer opnieuw.";
+    } finally { button.disabled = false; }
   });
+  $("land-email").oninput = () => { $("land-parent-msg").textContent = ""; };
   /* na het inloggen meteen aan de slag: wie nog geen kinderen heeft, begint met de stappen; de rest ziet het overzicht.
      De vraag "gezinstoestel of niet" komt pas wanneer de ouder het toestel aan een kind geeft. */
   function afterParentLogin(email) { OK.setSession({ type: "parent", email, since: OK.nowISO() }); if (S().children.length) OK.openParent(); else OK.openWizard(); }
   OK.onParentAuthed = email => { if (OK.session() && OK.session().type !== "child") return; afterParentLogin(email); };
   OK.onRemoteChange = () => { if (OK.paintKidSwitch) OK.paintKidSwitch(); const cur = ["s-home", "s-who", "s-parent"].find(id => !$(id).classList.contains("hidden")); if (cur === "s-home" && OK.child()) renderHome(); else if (cur === "s-who") renderWho(); };
   async function childLoginWith(code) {
-    const r = await OK.backend.childLogin(code); if (r.error) { $("land-child-msg").textContent = r.error; return false; }
-    OK.setSession({ type: "child", child: r.child, device: r.device, since: OK.nowISO() }); S().current = r.child; OK.save(); renderHome(); return true;
+    const button = $("btn-land-code"), msg = $("land-child-msg");
+    if (button.disabled) return false;
+    code = code.toUpperCase().replace(/\s/g, "").replace(/^([A-Z]{1,3})([A-Z0-9]{4})$/, "$1-$2");
+    if (!code) { msg.textContent = "Vul je code in."; return false; }
+    button.disabled = true;
+    msg.textContent = "We kijken je code na…";
+    try {
+      const r = await OK.backend.childLogin(code);
+      if (r.error) { msg.textContent = r.error; return false; }
+      msg.textContent = "";
+      $("land-code").value = "";
+      OK.setSession({ type: "child", child: r.child, device: r.device, since: OK.nowISO() });
+      S().current = r.child; OK.save(); renderHome(); return true;
+    } catch (error) {
+      msg.textContent = "Dat lukte niet. Controleer je verbinding en probeer opnieuw.";
+      return false;
+    } finally { button.disabled = false; }
   }
-  $("btn-land-code").addEventListener("click", () => childLoginWith($("land-code").value));
-  $("land-code").addEventListener("keydown", e => { if (e.key === "Enter") childLoginWith($("land-code").value); });
+  $("child-form").onsubmit = e => { e.preventDefault(); childLoginWith($("land-code").value); };
+  $("land-code").oninput = () => { $("land-child-msg").textContent = ""; };
   $("btn-land-scan").addEventListener("click", async () => {
     /* QR scannen met de camera; werkt alleen waar de browser dat toelaat (eigen site, Chrome/Android) */
+    if ($("land-video").srcObject) { OK.welcomePanel("land-child"); return; }
+    $("btn-land-scan").disabled = true;
     try { const det = new window.BarcodeDetector({ formats: ["qr_code"] }); const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      if (!$("welcome-dialog").open || $("land-child").classList.contains("hidden")) { stream.getTracks().forEach(t => t.stop()); return; }
+      $("btn-land-scan").textContent = "Stop met scannen";
       const v = $("land-video"); v.srcObject = stream; await v.play(); $("land-scan").classList.remove("hidden");
-      const tick = async () => { if (!v.srcObject) return; try { const codes = await det.detect(v); const hit = codes.find(c => /#k-/.test(c.rawValue) || /^[A-Z]{3}-[A-Z0-9]{4}$/.test(c.rawValue)); if (hit) { stream.getTracks().forEach(t => t.stop()); v.srcObject = null; $("land-scan").classList.add("hidden"); const m = hit.rawValue.match(/#k-([A-Z0-9-]+)/i); childLoginWith(m ? m[1] : hit.rawValue); return; } } catch (e) { } requestAnimationFrame(tick); }; tick();
-    } catch (e) { $("land-child-msg").textContent = "De camera is hier niet beschikbaar. Typ de code."; }
+      const tick = async () => { if (v.srcObject !== stream) return; try { const codes = await det.detect(v); if (v.srcObject !== stream) return; const hit = codes.find(c => /#k-/.test(c.rawValue) || /^[A-Z]{3}-[A-Z0-9]{4}$/.test(c.rawValue)); if (hit) { $("btn-land-scan").textContent = "QR-code scannen"; stream.getTracks().forEach(t => t.stop()); v.srcObject = null; $("land-scan").classList.add("hidden"); const m = hit.rawValue.match(/#k-([A-Z0-9-]+)/i); childLoginWith(m ? m[1] : hit.rawValue); return; } } catch (e) { } requestAnimationFrame(tick); }; tick();
+    } catch (e) { OK.stopScan(); $("land-child-msg").textContent = "De camera is hier niet beschikbaar. Typ de code."; } finally { $("btn-land-scan").disabled = false; }
   });
-  $("btn-logout").addEventListener("click", async () => { await OK.backend.signOut(); OK.setSession(null); S().current = null; OK.save(); renderLanding(); });
+  $("btn-logout").addEventListener("click", async () => { await OK.backend.signOut(); OK.setSession(null); S().current = null; OK.save();
+    $("land-email").value = $("land-code").value = "";
+    $("land-parent-msg").textContent = $("land-child-msg").textContent = "";
+    renderLanding(); });
   OK.renderLanding = renderLanding;
 
   function boot() {
@@ -606,5 +652,6 @@
   }
   window.addEventListener("hashchange", () => { const m = location.hash.match(/^#k-([A-Z0-9-]+)$/i); if (m && !OK.isChildSession()) { renderLanding("land-child"); $("land-code").value = m[1].toUpperCase(); childLoginWith(m[1]); history.replaceState(null, "", location.pathname + location.search); } });
   OK.applyI18n();
-  OK.geoReady.then(boot);
+  if (!OK.loadSession() && !S().children.length && !location.hash) boot();
+  else OK.geoReady.then(boot);
 })(window.OK);
